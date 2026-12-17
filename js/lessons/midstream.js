@@ -1,14 +1,15 @@
 import { bars, list, table } from './cards.js';
 
 // Core. Midstream concepts follow the Duke course notes (Oil Midstream); the Cenovus delivery modes are from Cenovus's own operations page.
-const CRUDE_MI = 50000, PRODUCT_MI = 87000, EARTH_MI = 24901;
-const loops = (CRUDE_MI + PRODUCT_MI) / EARTH_MI;
+// Network length and FERC's pipeline role are from FERC's 2024 Energy Primer (ch. 4), citing API-AOPL 2021. The older course split (50k crude, 87k product) is replaced.
+const NET_MI = 150000, EARTH_MI = 24901;
+const loops = NET_MI / EARTH_MI;
 
 export default {
   id: 'midstream', group: 'moving', title: 'Pipes, Ships and Tanks', icon: 'ship', time: 11, level: 'Beginner',
   tagline: 'How crude gets to a refinery and how fuel gets from the refinery to a terminal: transmission lines, distribution lines, batches, pigs and storage.',
   stats: [
-    { id: 'crude', label: 'Crude pipe (US mi)', icon: 'gauge' }, { id: 'prod', label: 'Product pipe (US mi)', icon: 'gauge' },
+    { id: 'crude', label: 'US oil pipe (mi)', icon: 'gauge' }, { id: 'prod', label: 'Rates set by', icon: 'scale' },
     { id: 'loops', label: 'Times round the Earth', icon: 'pin' }, { id: 'stor', label: 'Storage (mil bbl)', icon: 'database' },
   ],
   legend: [['#3b2f26', 'crude'], ['#e8a33a', 'gasoline'], ['#5f9ccb', 'jet'], ['#c2793a', 'diesel'], ['#6a6c64', 'pig']],
@@ -33,9 +34,7 @@ export default {
     s.flow('f-jet', [[5.8, 4.2, 0.05], [8.0, 2.6, 0.05]], 'jet', { pipe: true, from: 2, until: 3, cls: 'slow' });
     s.flow('f-dis', [[5.8, 4.6, 0.05], [8.4, 4.8, 0.05]], 'diesel', { pipe: true, from: 6 });
     s.flow('f-rail', [[5.4, 5.4, 0.05], [7.0, 6.8, 0.05]], 'diesel', { pipe: true, from: 6 });
-    s.card('net', 'US PIPELINE NETWORK (course notes)', bars([
-      { label: 'crude lines', value: CRUDE_MI / 1000, color: '#3b2f26' }, { label: 'product lines', value: PRODUCT_MI / 1000, color: '#e8a33a' },
-    ], { w: 300, labelW: 92, max: 90, y0: 38, h: 18, gap: 12, fmt: (v) => `${v}k mi`, note: `about ${loops.toFixed(1)} times around the Earth` }), { w: 300, h: 130, from: 1, until: 1 });
+    s.card('net', 'US OIL PIPELINES (FERC, 2021)', table(['item', 'value'], [['crude + product lines', 'nearly 150,000 mi'], ['crude miles 2012-20', 'up about 23%'], ['interstate rates', 'regulated by FERC'], ['safety', 'PHMSA (DOT)']], { cols: [12, 160], y0: 34, rowH: 22, W: 292 }), { w: 300, h: 140, from: 1, until: 1 });
     s.card('slug', 'BATCHES IN ONE PIPE', table(['slug', 'next to', 'rule'], [['gasoline', 'gasoline', 'blends to lower grade'], ['gasoline', 'jet fuel', 'needs a pig'], ['jet fuel', 'diesel', 'needs a pig']], { cols: [12, 82, 150], y0: 34, rowH: 22, W: 292 }), { w: 300, h: 118, from: 2, until: 3 });
     s.card('mode', 'HOW OHIO PRODUCT MOVES', list([['Pipeline', 'bulk, fixed routes'], ['Rail car', 'bulk, flexible routes'], ['Truck', 'last miles from a terminal']], { gap: 36 }), { w: 300, h: 132, from: 6, until: 6 });
   },
@@ -43,7 +42,7 @@ export default {
     { short: 'Midstream', tag: 'CONCEPT', title: 'The link between the field and the customer', focus: ['well', 'ref'], flows: ['f-gat'],
       body: ['Upstream is finding and producing crude. Downstream is refining and selling. Midstream is everything in between: the pipes, ships and tanks that connect them.', 'The Duke notes use the Trans-Alaska Pipeline, about 800 miles from the North Slope to Port Valdez, as a case study. Small gathering lines from wells feed large transmission lines, which carry crude to refineries, storage hubs or seaports.'], stats: { crude: '' } },
     { short: 'Two pipe types', tag: 'CONCEPT', title: 'Transmission moves crude, distribution moves product', focus: ['well', 'ref', 'net'], flows: ['f-tr'],
-      body: ['Transmission pipelines move raw crude long distances. Distribution pipelines carry refined products such as gasoline, jet fuel and diesel from refineries to terminals.', `The notes give the US scale as about 50,000 miles of crude lines and 87,000 miles of product lines, enough to circle the Earth about ${loops.toFixed(1)} times.`], stats: { crude: '50,000', prod: '87,000', loops: loops.toFixed(1) } },
+      body: ['Transmission pipelines move raw crude long distances. Distribution pipelines carry refined products such as gasoline, jet fuel and diesel from refineries to terminals.', `FERC’s Energy Primer puts the US network at nearly 150,000 miles of crude and product lines, about ${loops.toFixed(0)} times around the Earth, with crude mileage up about 23% from 2012 to 2020 as shale output grew. FERC sets the rates on interstate oil pipelines and requires open, non-discriminatory access; safety belongs to PHMSA. The pipeline tariff is one of the costs inside a delivered price.`], stats: { crude: '~150,000', prod: 'FERC', loops: loops.toFixed(0) } },
     { short: 'Batches', tag: 'CONCEPT', title: 'Different fuels take turns in the same pipe', focus: ['ref', 'slug', 't1', 't2'], flows: ['f-gas', 'f-jet'],
       body: ['Products travel through the same pipe one after another in distinct batches, which the notes call slugs. Compatible slugs, such as high-octane and low-octane gasoline, can touch, and the small mixed interface is simply blended into the lower grade.', 'Incompatible products cannot mix. Jet fuel and gasoline, for example, must be kept apart.'] },
     { short: 'Pigs', tag: 'CONCEPT', title: 'A pig is the plug between batches', focus: ['ref', 'slug', 't1'], flows: ['f-gas'],

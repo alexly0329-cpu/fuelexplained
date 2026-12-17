@@ -1,6 +1,7 @@
 import { list, table, code } from './cards.js';
 
 // Core. Tool families are described by what they are for, in general terms. Nothing here claims how any employer uses them.
+// The public data sources step follows the data-sources session of the GDS Electricity Markets Bootcamp agenda, applied to fuel; EIA, CME and CFTC are named in FERC's 2024 Energy Primer.
 export default {
   id: 'tools', group: 'role', title: 'The Analyst Toolbox: ETL, BI and Automation', icon: 'layers', time: 11, level: 'Beginner',
   tagline: 'What ETL means and what each tool in the posting is for, grouped by job, with the Diesel Monitor as the worked example of one pipeline.',
@@ -13,6 +14,7 @@ export default {
     { t: 'What ETL means in one picture', at: 0 }, { t: 'What extract, transform and load each do', at: 1 },
     { t: 'What BI tools are for and how they differ', at: 2 }, { t: 'When paginated and enterprise reports fit', at: 3 },
     { t: 'What automation tools add', at: 4 }, { t: 'How to map your tools to the ones you have not used', at: 5 },
+    { t: 'Where public fuel market data comes from', at: 6 },
   ],
   build(s) {
     s.floor(10, 10, 'concrete');
@@ -29,6 +31,7 @@ export default {
     s.card('cbi', 'BI TOOLS', table(['tool', 'known for'], [['Power BI', 'DAX, Microsoft stack'], ['Tableau', 'visual exploration'], ['Spotfire', 'interactive analytics']], { cols: [12, 90], y0: 34, rowH: 26, W: 292 }), { w: 300, h: 130, from: 2, until: 2 });
     s.card('ent', 'ENTERPRISE REPORTING', table(['tool', 'known for'], [['SSRS', 'paginated, scheduled'], ['BusinessObjects', 'SAP reporting layer'], ['Excel', 'pivot tables, models']], { cols: [12, 100], y0: 34, rowH: 26, W: 292 }), { w: 300, h: 130, from: 3, until: 3 });
     s.card('aut', 'AUTOMATION', table(['tool', 'known for'], [['Alteryx', 'visual data workflows'], ['UiPath', 'robotic process automation'], ['PowerShell, VBScript', 'Windows scripting']], { cols: [12, 120], y0: 34, rowH: 26, W: 292 }), { w: 300, h: 130, from: 4, until: 4 });
+    s.card('pub', 'PUBLIC FUEL DATA', table(['source', 'what', 'cost'], [['EIA', 'stocks, runs, sales', 'free'], ['CME', 'futures settlements', 'free'], ['CFTC', 'trader positions', 'free'], ['OPIS, Argus', 'rack, spot prices', 'paid']], { cols: [12, 100, 240], y0: 34, rowH: 22, W: 292 }), { w: 300, h: 140, from: 6, until: 6 });
     s.card('map', 'IF YOU HAVE NOT USED IT', list([['Name the family', 'prep, BI, automation'], ['Name your tool', 'SQL, Python, Power BI'], ['Say the idea', 'same steps, new screen']], { gap: 36 }), { w: 300, h: 140, from: 5, until: 5 });
   },
   steps: [
@@ -46,5 +49,8 @@ export default {
     { short: 'Mapping', tag: 'ROLE', title: 'Mapping what you know to what you do not', focus: ['src', 'etl', 'bi', 'map'], flows: [],
       body: ['A clear way to answer “have you used X?” is to name the family, name the tool you have used for the same job, and describe the idea. For example: Alteryx is visual data prep; I do the same joins and cleaning in SQL and Python and have built a repeatable pipeline.', 'Say plainly what you have not used. Pair it with how you would learn it and what you would build first.'],
       callout: { k: 'key', t: 'Honest mapping beats bluffing. A named gap with a learning plan is a stronger answer than a vague yes.' } },
+    { short: 'Public data', tag: 'DATA', title: 'Where public fuel market data comes from', focus: ['src', 'pub'], flows: [],
+      body: ['EIA publishes free petroleum data: the Weekly Petroleum Status Report (stocks and refinery runs), prime supplier sales by state, and refinery capacity, most of it split by PADD. CME posts daily settlement prices for NYMEX futures such as RBOB gasoline and ULSD. The CFTC’s weekly Commitments of Traders report shows open interest by type of trader. OPIS, Argus and Platts publish rack and spot assessments by subscription.', 'Before you join any of them to company data, note the unit, the date convention (week ending, trade date or settlement date) and whether the figure is revised later. EIA revises its monthly series, so a number pulled today may differ from last quarter’s report.'],
+      callout: { k: 'know', t: 'Public data is context for company numbers, not a substitute. It tells you what the market did; your records tell you what your customers did.' } },
   ],
 };

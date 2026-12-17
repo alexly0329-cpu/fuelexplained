@@ -6,18 +6,18 @@ It is the sister site of GRID / EXPLAINED and uses the same template: isometric 
 
 The site uses public information only: no names, no inside claims.
 
-## Menu (26 lessons)
+## Menu (27 lessons)
 
 1. **The role** (2): the data analyst role in fuel operations; The Analyst Toolbox (ETL, BI, automation)
 2. **The barrel** (5): crude, quality, conversion, crack spread, the three US refineries
-3. **Moving & pricing** (5): midstream, terminals and rack, price chain, supply and demand, Fuel Marketing Glossary
+3. **Moving & pricing** (6): midstream, terminals and rack, price chain, contracts/hedging/risk, supply and demand, Fuel Marketing Glossary
 4. **Operations data** (4): Order to Cash, Where Records Break, KPIs for Order Data, Why Did the Number Move?
 5. **Analyst desk** (4): Star Schema, Measures/Columns/Refresh, SQL Matching Drills, SQL Beyond Matching
 6. **Work: Diesel Monitor** (6): the question, three files one chain, PO lines (taxes, blends, add-ons), matched/unmatched/flagged, monthly series, from Columbus diesel to a seller's desk
 
 ## Two tracks
 
-- **Core** (groups 01 to 05, 20 lessons): general concepts such as crude in and products out, crack spreads, terminals, pricing, order-to-cash and SQL/DAX drills. They stand on their own.
+- **Core** (groups 01 to 05, 21 lessons): general concepts such as crude in and products out, crack spreads, terminals, pricing, hedging, order-to-cash and SQL/DAX drills. They stand on their own.
 - **Work** (group 06, 6 lessons): case studies built on my own Columbus Diesel Order Monitor. Every one carries a WORK badge. The menu has an All / Core / Work switch, and it opens on Core.
 
 The Work lessons describe an independent portfolio project built on public City Auditor records. It is not affiliated with the City of Columbus, any fuel supplier or any employer. Its numbers are a dated snapshot (Nov 5, 2026). The invoice-lag figures were computed for the lesson from that snapshot and are not published on the Monitor. The "From Columbus Diesel to a Seller's Desk" lesson contains proposals, not facts about any company.
@@ -56,4 +56,4 @@ Light burgundy and paper palette from the Grid brand system: ink `#2b1218`, topb
 
 ## Sources
 
-Duke "Oil and Gas Industry Operations and Markets" course notes; U.S. EIA; CME Group; OPIS; Argus; Industrial Info; Reuters/Digital Refining; The Globe and Mail; Cenovus public pages; the City of Columbus Auditor Data Hub and the Columbus Diesel Order Monitor repository.
+Duke "Oil and Gas Industry Operations and Markets" course notes; FERC, *Energy Primer: A Handbook for Energy Market Basics* (2024 edition, ch. 4 to 6); GDS Associates, Electricity Markets Bootcamp agenda (Dec 2026: hedging, basis risk and data-source sessions); U.S. EIA; CME Group; OPIS; Argus; Industrial Info; Reuters/Digital Refining; The Globe and Mail; Cenovus public pages; the City of Columbus Auditor Data Hub and the Columbus Diesel Order Monitor repository.

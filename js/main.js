@@ -25,11 +25,12 @@ import dmjoin from './lessons/dmjoin.js';
 import dmflags from './lessons/dmflags.js';
 import dmmonths from './lessons/dmmonths.js';
 import dmnext from './lessons/dmnext.js';
+import hedging from './lessons/hedging.js';
 
 // Add a lesson = import it above and list it in a group below. A lesson with track: 'work' gets the WORK badge and shows under the Work filter.
 const ROLE = [role, tools];                                                // 01 core: the Marketing Operations Data Analyst role and its tools
 const BARREL = [crude, quality, conversion, crack, refineries];          // 02 core: what a refinery does and how it earns money
-const MOVING = [midstream, terminals, prices, forces, glossary];         // 03 core: how product reaches customers, how it is priced, and the vocabulary
+const MOVING = [midstream, terminals, prices, hedging, forces, glossary];         // 03 core: how product reaches customers, how it is priced, and the vocabulary
 const MKTOPS = [o2c, breaks, kpis, rootcause];                           // 04 core: the data a marketing-operations analyst owns
 const DESK = [star, dax, sqlmatch, sqladv];                              // 05 core: the analyst's tools
 const WORK = [dmoverview, dmjoin, dmlines, dmflags, dmmonths, dmnext];   // 06 work: case study built on the Columbus Diesel Monitor; every lesson carries track: 'work'

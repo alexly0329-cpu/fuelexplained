@@ -1,60 +1,138 @@
-import { table, list, bars, cols } from './cards.js';
+import { LEGEND, report, result, table } from '../board.js';
 
-// Core. All figures are INVENTED and computed in code from the arrays below. The method (decompose, slice, baseline, cause-or-say-so) is the point.
-const A = { ULSD: [200000, 2.60], REG: [200000, 2.40] };   // last month: [gallons, $/gal]
-const B = { ULSD: [200000, 2.70], REG: [240000, 2.52] };   // this month
-const rev = (m) => Object.values(m).reduce((a, [g, p]) => a + g * p, 0);
-const rA = rev(A), rB = rev(B), delta = rB - rA;
-const vol = {}, price = {};
-for (const k of Object.keys(A)) { vol[k] = (B[k][0] - A[k][0]) * A[k][1]; price[k] = B[k][0] * (B[k][1] - A[k][1]); }
-const volT = Object.values(vol).reduce((a, b) => a + b, 0), priceT = Object.values(price).reduce((a, b) => a + b, 0);
-const WK = [412, 398, 405, 420, 409, 415, 402, 611];     // weekly thousand gallons, invented; last week looks odd
-const med = (a) => { const s = [...a].sort((x, y) => x - y), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
-const base = WK.slice(0, -1), m = med(base), mad = med(base.map((x) => Math.abs(x - m))), limit = m + 3 * mad * 1.4826;
-const fmt = (n) => `$${Math.round(n).toLocaleString()}`;
+// Core. All figures are INVENTED. The method (check, split, slice, baseline, cause-or-say-so) is the point. tests/lessons.test.mjs runs every query below.
+const loads = table('loads', 'load_id month gallons', [['L1', '2026-02', 8000], ['L2', '2026-02', 7500], ['L3', '2026-03', 8000], ['L4', '2026-03', 7600], ['L4', '2026-03', 7600]]);
+const last = table('last_month', 'product gallons price', [['ULSD', 200000, 2.60], ['REG', 200000, 2.40]]);
+const now = table('this_month', 'product gallons price', [['ULSD', 200000, 2.70], ['REG', 240000, 2.52]]);
+const both = { left: 'last_month', right: 'this_month', key: 'product' }, price = { price: 2 };
+const weekly = table('weekly', 'week k_gal', [412, 398, 405, 420, 409, 415, 402, 611].map((g, i) => [i + 1, g]));
+const requests = table('orders', 'po customer product order_date load_date gallons', [['P1', 'Acme', 'ULSD', '2026-02-27', '2026-03-02', 8000], ['P2', 'Acme', 'ULSD', '2026-03-10', '2026-03-11', 7500], ['P3', 'Acme', 'REG', '2026-03-12', '2026-03-12', 6000], ['P4', 'City', 'ULSD', '2026-03-15', '2026-03-16', 6000], ['P5', 'Acme', 'ULSD', '2026-03-30', '2026-04-01', 7000]]);
 
 export default {
-  id: 'rootcause', group: 'mktops', title: 'Why Did the Number Move?', icon: 'search', time: 11, level: 'Intermediate',
-  tagline: 'A repeatable method for anomalies, variances and ad hoc requests: check the number, split it into price and volume, slice it, compare to a baseline, then name the cause or say you cannot.',
-  stats: [
-    { id: 'd', label: 'Revenue change', icon: 'chart' }, { id: 'v', label: 'Volume effect', icon: 'droplet' },
-    { id: 'p', label: 'Price effect', icon: 'gauge' }, { id: 'b', label: 'Baseline limit (k gal)', icon: 'flag' },
-  ],
-  legend: [['#bfbfb2', 'last month'], ['#e8a33a', 'this month'], ['#e5534b', 'flagged']],
+  id: 'rootcause', group: 'mktops', title: 'Why Did the Number Move?', icon: 'search', time: 22, level: 'Intermediate',
+  tagline: 'A repeatable method: check the number, split it into price and volume, slice it, compare it to a baseline, then name the cause or say you cannot.',
+  stats: [], legend: LEGEND,
   learn: [
     { t: 'Why you check the number before explaining it', at: 0 }, { t: 'How to split a change into volume and price', at: 1 },
     { t: 'How to slice it by product to find the driver', at: 2 }, { t: 'How to set a baseline for what counts as unusual', at: 3 },
     { t: 'How to say cause, hypothesis or unknown', at: 4 }, { t: 'How an ad hoc request becomes a clean answer', at: 5 },
   ],
-  build(s) {
-    s.floor(10, 10, 'concrete');
-    s.box('a', 1.0, 1.4, 0, 2.2, 2.2, 1.2, 'steel', { label: { t: 'last month', icon: 'clock' } });
-    s.box('b', 4.6, 1.4, 0, 2.2, 2.2, 1.5, 'flame', { from: 1, label: { t: 'this month', icon: 'clock' } });
-    s.box('v', 2.0, 5.4, 0, 1.6, 1.6, 0.8, 'blue', { from: 1, label: { t: 'volume', icon: 'droplet' } });
-    s.box('p', 4.6, 5.4, 0, 1.6, 1.6, 0.8, 'yellow', { from: 1, label: { t: 'price', icon: 'gauge' } });
-    s.box('w', 7.4, 4.8, 0, 1.4, 1.4, 1.5, 'red', { from: 3, label: { t: 'odd week', icon: 'flag' } });
-    s.flow('f1', [[3.2, 2.5, 0.05], [4.6, 2.5, 0.05]], 'data', { from: 1 });
-    s.card('chk', 'CHECK FIRST', list([['Duplicates', 'same record twice?'], ['Units', 'gallons or barrels?'], ['Dates', 'which date, which period?'], ['Scope', 'same filters both months?']], { gap: 32 }), { w: 300, h: 160, from: 0, until: 0 });
-    s.card('dec', 'PRICE AND VOLUME (invented)', table(['', 'last', 'this'], [['gallons', `${(Object.values(A).reduce((a, x) => a + x[0], 0) / 1000)}k`, `${(Object.values(B).reduce((a, x) => a + x[0], 0) / 1000)}k`], ['revenue', fmt(rA), fmt(rB)], ['change', '', fmt(delta)], ['volume effect', '', fmt(volT)], ['price effect', '', fmt(priceT)]], { cols: [12, 120, 200], y0: 34, rowH: 22, W: 292 }), { w: 300, h: 168, from: 1, until: 1 });
-    s.card('sl', 'BY PRODUCT', table(['', 'volume', 'price'], Object.keys(A).map((k) => [k, fmt(vol[k]), fmt(price[k])]), { cols: [12, 90, 190], y0: 34, rowH: 24, W: 292 }), { w: 300, h: 120, from: 2, until: 2 });
-    s.card('bl', 'WEEKLY k GALLONS', cols(WK.map((v, i) => ({ label: `w${i + 1}`, value: v, color: v > limit ? '#e5534b' : '#bfbfb2' })), { w: 300, y0: 34, h: 70, max: 650, fmt: (v) => `${v}` }), { w: 300, h: 150, from: 3, until: 3 });
-    s.card('say', 'THREE HONEST ANSWERS', list([['Cause', 'the record shows why'], ['Hypothesis', 'fits, not proven'], ['Unknown', 'data cannot say']], { gap: 36 }), { w: 300, h: 140, from: 4, until: 4 });
-    s.card('flow', 'AD HOC REQUEST', list([['Clarify', 'question, period, use'], ['Query', 'small and checked'], ['Answer', 'one line first'], ['Record', 'save the query']], { gap: 32 }), { w: 300, h: 160, from: 5, until: 5 });
-  },
   steps: [
-    { short: 'Check', tag: 'METHOD', title: 'Before explaining a number, check it is real', focus: ['a', 'chk'], flows: [],
-      body: ['A sudden jump is more often a data problem than a business change: a duplicate load, a changed unit, a different date field or a filter that was not applied last time. Rule these out first, in about five minutes, before building any story.', 'Where Records Break and the KPI lesson list the usual suspects. If the number survives the checks, it is worth explaining.'],
-      callout: { k: 'key', t: 'Never explain a number you have not checked. A beautiful explanation of a bad number is the worst outcome.' } },
-    { short: 'Split', tag: 'NUMBERS', title: 'Split a change into volume and price', focus: ['a', 'b', 'v', 'p', 'dec'], flows: ['f1'],
-      body: [`Take an invented month: revenue rose from ${fmt(rA)} to ${fmt(rB)}, a change of ${fmt(delta)}. Volume effect is the gallon change at last month’s price; price effect is this month’s gallons times the price change.`, `Here the volume effect is ${fmt(volT)} and the price effect ${fmt(priceT)}, which add back to the total. If the two do not add up, the method has a hole.`], stats: { d: fmt(delta), v: fmt(volT), p: fmt(priceT) } },
-    { short: 'Slice', tag: 'NUMBERS', title: 'Slice it to find the driver', focus: ['v', 'p', 'sl'], flows: [],
-      body: [`By product, regular gasoline accounts for ${fmt(vol.REG)} of volume effect (40,000 more gallons) and ${fmt(price.REG)} of price effect, while diesel moved only on price, ${fmt(price.ULSD)}.`, 'Slice by the dimensions the business uses: product, customer, terminal, month. Stop when one slice explains most of the change. If every slice moves a little, the answer is “broad-based”, which is also a finding.'] },
-    { short: 'Baseline', tag: 'METHOD', title: 'Set a baseline for “unusual”', focus: ['w', 'bl'], flows: [],
-      body: [`Seven normal weeks of invented volume have a median of ${m}k gallons. A simple robust limit, the median plus three scaled median absolute deviations, is ${limit.toFixed(0)}k. Week 8 at ${WK[7]}k is well above it, so it is flagged; no normal week is.`, 'A median-based rule is not thrown off by the odd week itself. Whatever rule you use, write it down so the same week is flagged the same way next time.'], stats: { b: limit.toFixed(0) } },
-    { short: 'Cause', tag: 'PROBLEM', title: 'Cause, hypothesis or unknown', focus: ['say'], flows: [],
-      body: ['A cause is something the record shows: a one-off order, a changed rate, a duplicate. A hypothesis fits the pattern but is not proven, for example “many orders share one date, which looks like a batch”. Unknown means the data you have cannot tell.', 'The Diesel Monitor does this deliberately: its flags say what to look at next, and the follow-up notes avoid naming a cause the records do not show.'],
-      callout: { k: 'know', t: 'Saying “the data cannot tell us” is a complete answer when it is true, and it builds trust.' } },
-    { short: 'Ad hoc', tag: 'ROLE', title: 'From request to answer', focus: ['flow'], flows: [],
-      body: ['A good ad hoc request flow is: clarify the question, period and use; run a small query and check it against a known total; give the one-line answer first, then the detail; and save the query with a note so it can be rerun.', 'The same loop works whether the request comes from a sales manager, a support team or a project lead, and it is the habit behind the “process improvement” in many analyst job descriptions.'] },
+    { short: 'Check', tag: 'METHOD', views: [
+      { name: 'The jump', title: 'March is up 50%. Is it real?',
+        body: ['Gallons went from 15,500 to 23,200. It is tempting to start writing about demand.', 'A sudden jump is more often a data problem than a business change: a duplicate load, a changed unit, a different date field or a filter that was not applied last time.'],
+        tables: [loads], key: 'load_id',
+        main: `SELECT month, SUM(gallons) AS gallons\nFROM loads\nGROUP BY month\nORDER BY month;`, hl: [1],
+        result: result('a.month c.gallons', [['2026-02', 15500], ['2026-03', 23200]], { 1: 'bad' }),
+        report: report('March vs February', '+50%', 'bad', [['Feb', 15500, '15,500'], ['Mar', 23200, '23,200', 'bad']], 'Too good to explain before checking.') },
+      { name: 'Check it', title: 'Before explaining a number, check it is real',
+        body: ['Count the rows and count the different load ids. They should be equal. In March there are 3 rows and only 2 loads, so one load is in the table twice.', 'This takes about five minutes. Where Records Break and the KPI lesson list the other usual suspects.'],
+        callout: { k: 'key', t: 'Never explain a number you have not checked. A beautiful explanation of a bad number is the worst outcome.' },
+        tables: [loads], key: 'load_id', mark: { 'loads:3': 'bad', 'loads:4': 'bad' },
+        main: `SELECT month, COUNT(*) AS row_count,\n       COUNT(DISTINCT load_id) AS load_count\nFROM loads\nGROUP BY month\nORDER BY month;`, hl: [2],
+        result: result('a.month c.row_count c.load_count', [['2026-02', 2, 2], ['2026-03', 3, 2]], { 1: 'bad' }),
+        report: report('Duplicate check', '1 extra row', 'warn', [['Mar rows', 3, '3', 'bad'], ['Mar loads', 2, '2']], 'Load L4 appears twice.') },
+      { name: 'Clean', title: 'The jump disappears',
+        body: ['Remove the repeated row and March is 15,600 gallons, up 0.6%. There is nothing to explain.', 'If the number had survived the checks, it would be worth the next steps.'],
+        tables: [loads], key: 'load_id', mark: { 'loads:4': 'drop' }, temp: [table('clean', 'load_id month gallons', loads.rows.slice(0, 4))],
+        with: `WITH clean AS (\n  SELECT DISTINCT load_id, month, gallons\n  FROM loads\n)\n`, main: `SELECT month, SUM(gallons) AS gallons\nFROM clean\nGROUP BY month\nORDER BY month;`, hl: [2],
+        result: result('a.month c.gallons', [['2026-02', 15500], ['2026-03', 15600]]),
+        report: report('March vs February', '+0.6%', 'ok', [['Feb', 15500, '15,500'], ['Mar', 15600, '15,600']], 'An ordinary month.') },
+    ] },
+
+    { short: 'Split', tag: 'NUMBERS', views: [
+      { name: 'The change', title: 'Revenue rose by $144,800',
+        body: ['This month passed its checks. Revenue rose from $1,000,000 to $1,144,800.', 'Two things can move revenue: more gallons, or a higher price per gallon. The total does not say which.'],
+        tables: [last, now], join: both, fmt: price,
+        main: `SELECT\n  SUM(a.gallons * a.price) AS last_rev,\n  SUM(b.gallons * b.price) AS this_rev,\n  ROUND(SUM(b.gallons * b.price)\n    - SUM(a.gallons * a.price), 2) AS change\nFROM last_month a\nJOIN this_month b ON b.product = a.product;`, hl: [4, 5],
+        result: result('a.last_rev b.this_rev c.change', [[1000000, 1144800, 144800]]),
+        report: report('Revenue change', '+$144,800', 'warn', [['Last', 1000000, '$1,000,000'], ['This', 1144800, '$1,144,800']], 'Volume, price or both?') },
+      { name: 'Two effects', title: 'Split the change into volume and price',
+        body: ['Volume effect: the change in gallons at last month’s price. For REG that is 40,000 × $2.40 = $96,000.', 'Price effect: this month’s gallons times the change in price. ULSD gives 200,000 × $0.10 = $20,000 and REG gives 240,000 × $0.12 = $28,800, together $48,800.', 'The two effects add back to $144,800. If yours do not, the method has a hole.'],
+        tables: [last, now], join: both, fmt: price,
+        main: `SELECT\n  ROUND(SUM((b.gallons - a.gallons)\n    * a.price), 2) AS volume_effect,\n  ROUND(SUM(b.gallons\n    * (b.price - a.price)), 2) AS price_effect\nFROM last_month a\nJOIN this_month b ON b.product = a.product;`, hl: [2, 3, 4, 5],
+        result: result('c.volume_effect c.price_effect', [[96000, 48800]]),
+        report: report('What moved revenue', 'Mostly volume', 'ok', [['Volume', 96000, '$96,000'], ['Price', 48800, '$48,800']], '96,000 + 48,800 = 144,800.') },
+    ] },
+
+    { short: 'Slice', tag: 'NUMBERS', views: [
+      { name: 'By product', title: 'Slice it to find the driver',
+        body: ['Take the same two formulas and drop the `SUM`. Now there is one row per product.', 'ULSD sold the same gallons as last month, so it moved only on price. REG accounts for the whole volume effect and more than half of the price effect.'],
+        tables: [last, now], join: both, fmt: price,
+        main: `SELECT a.product,\n  ROUND((b.gallons - a.gallons)\n    * a.price, 2) AS volume_effect,\n  ROUND(b.gallons\n    * (b.price - a.price), 2) AS price_effect\nFROM last_month a\nJOIN this_month b ON b.product = a.product;`, hl: [1],
+        result: result('a.product c.volume_effect c.price_effect', [['ULSD', 0, 20000], ['REG', 96000, 28800]]),
+        report: report('Largest effect', 'REG volume', 'ok', [['REG volume', 96000, '$96,000'], ['REG price', 28800, '$28,800'], ['ULSD price', 20000, '$20,000']], '40,000 more gallons of regular.') },
+      { name: 'Share', title: 'Stop when one slice explains most of it',
+        body: ['Turn each product’s change into a share of the total. REG explains 86.2%, so that is where to ask questions.', 'Slice by the dimensions the business uses: product, customer, terminal, month. If every slice moves a little, the answer is “broad-based”, which is also a finding.'],
+        tables: [last, now], join: both, fmt: { price: 2, share_pct: 1 },
+        main: `SELECT a.product,\n  ROUND(b.gallons * b.price\n    - a.gallons * a.price, 2) AS change,\n  ROUND(100 * (b.gallons * b.price\n    - a.gallons * a.price) / 144800, 1)\n    AS share_pct\nFROM last_month a\nJOIN this_month b ON b.product = a.product;`, hl: [4, 5, 6],
+        result: result('a.product c.change c.share_pct', [['ULSD', 20000, 13.8], ['REG', 124800, 86.2]]),
+        report: report('Driver', 'REG, 86%', 'ok', [['REG', 86.2, '86.2%'], ['ULSD', 13.8, '13.8%']], 'Next question: who bought it?') },
+    ] },
+
+    { short: 'Baseline', tag: 'METHOD', views: [
+      { name: 'Trap', title: 'The odd week moves the average',
+        body: ['Eight weeks of volume, in thousands of gallons. Week 8 looks high at 611.', 'The average of all eight weeks is 434. Seven of the eight weeks fall below it, because the odd week has pulled the average up toward itself. An average is a poor yardstick when it includes the thing you are measuring.'],
+        tables: [weekly], key: 'week', mark: { 'weekly:7': 'bad' },
+        main: `SELECT AVG(k_gal) AS average,\n  SUM(CASE WHEN k_gal < (\n        SELECT AVG(k_gal) FROM weekly)\n      THEN 1 ELSE 0 END) AS weeks_below\nFROM weekly;`, hl: [1],
+        result: result('c.average c.weeks_below', [[434, 7]], { 0: 'bad' }),
+        report: report('“Normal” week', '434k gal', 'bad', [['Average', 434, '434', 'bad'], ['Typical', 409, '409']], 'No ordinary week reached 434.') },
+      { name: 'Median', title: 'Use the middle value instead',
+        body: ['Line up the seven earlier weeks from low to high and take the middle one. `ROW_NUMBER` numbers them, and number 4 of 7 is the median: 409.', 'One extreme week can shift the median by a place at most, so it stays close to a normal week.'],
+        callout: { k: 'know', t: 'PostgreSQL can do this in one step with `PERCENTILE_CONT(0.5)`. Numbering the rows works in almost every database and shows what a median is.' },
+        tables: [weekly], key: 'week', mark: { 'weekly:7': 'drop' }, temp: [table('ranked', 'k_gal n', [[398, 1], [402, 2], [405, 3], [409, 4], [412, 5], [415, 6], [420, 7]])],
+        with: `WITH ranked AS (\n  SELECT k_gal,\n    ROW_NUMBER() OVER (ORDER BY k_gal) AS n\n  FROM weekly\n  WHERE week <= 7\n)\n`, main: `SELECT k_gal AS median\nFROM ranked\nWHERE n = 4;`, hl: [3, 9],
+        result: result('c.median', [[409]]),
+        report: report('Baseline', '409k gal', 'ok', [['Lowest', 398, '398'], ['Median', 409, '409'], ['Highest', 420, '420']], 'Weeks 1 to 7.') },
+      { name: 'Flag', title: 'Set a limit for “unusual”',
+        body: ['Next, measure how far normal weeks stray. The distances from 409 are 0, 3, 4, 6, 7, 11 and 11, and the middle one is 6.', 'A common limit is the median plus three times that distance, scaled by 1.4826 so it behaves like a standard deviation: 409 + 3 × 6 × 1.4826 = 435.7. Week 8 is far above it and no normal week is.', 'Write the rule down so the same week is flagged the same way next time.'],
+        tables: [weekly], key: 'week', mark: { 'weekly:7': 'bad' },
+        main: `SELECT week, k_gal,\n  CASE WHEN k_gal > 409 + 3 * 6 * 1.4826\n    THEN 'flag' ELSE 'normal' END AS status\nFROM weekly\nORDER BY week;`, hl: [2],
+        result: result('a.week a.k_gal c.status', weekly.rows.map(([w, g]) => [w, g, w === 8 ? 'flag' : 'normal']), { 7: 'bad' }),
+        report: report('Limit', '436k gal', 'ok', [['Median', 409, '409'], ['Limit', 435.7, '436'], ['Week 8', 611, '611', 'bad']], 'One week flagged out of eight.') },
+    ] },
+
+    { short: 'Cause', tag: 'PROBLEM', views: [
+      { name: 'Cause', title: 'The record shows why',
+        body: ['A cause is something the record shows. Here every order is marked as contract or one-off, and week 8 contains 203 thousand gallons of one-off orders.', 'Take those out and 408 is left, a normal week. You can write “one-off orders added 203k gallons” and point to the rows.'],
+        tables: [table('week8_orders', 'po order_type k_gal', [['P-1', 'contract', 210], ['P-2', 'contract', 198], ['P-3', 'one-off', 120], ['P-4', 'one-off', 83]])], key: 'po',
+        main: `SELECT order_type, SUM(k_gal) AS k_gal\nFROM week8_orders\nGROUP BY order_type;`, hl: [1],
+        result: result('a.order_type c.k_gal', [['contract', 408], ['one-off', 203]]),
+        report: report('Week 8, explained', '203k one-off', 'ok', [['Contract', 408, '408'], ['One-off', 203, '203']], 'Cause: shown in the records.') },
+      { name: 'Hypothesis', title: 'It fits, and it is not proven',
+        body: ['Suppose there is no order type column. You notice that four of six orders were entered on the same day.', 'That looks like a batch keyed in at once. The dates fit the idea and do not prove it, so write “may be a batch entry” and say what would settle it.'],
+        tables: [table('orders', 'po entered', [['P-1', '2026-03-02'], ['P-2', '2026-03-04'], ['P-3', '2026-03-06'], ['P-4', '2026-03-06'], ['P-5', '2026-03-06'], ['P-6', '2026-03-06']])],
+        main: `SELECT entered, COUNT(*) AS orders\nFROM orders\nGROUP BY entered\nORDER BY orders DESC, entered;`, hl: [1],
+        result: result('a.entered c.orders', [['2026-03-06', 4], ['2026-03-02', 1], ['2026-03-04', 1]]),
+        report: report('Entered on 6 March', '4 of 6', 'warn', [['6 Mar', 4, '4'], ['Other days', 2, '2']], 'Hypothesis: a batch entry.') },
+      { name: 'Unknown', title: 'The data cannot say',
+        body: ['Sometimes the column that would answer the question is empty. All three late orders have a blank reason.', 'The Diesel Monitor handles this deliberately: its flags say what to look at next, and its notes avoid naming a cause the records do not show.'],
+        callout: { k: 'know', t: '“The data cannot tell us” is a complete answer when it is true, and it builds trust.' },
+        tables: [table('late_orders', 'po days_late reason', [['P-7', 4, null], ['P-8', 6, null], ['P-9', 3, null]])], key: 'po',
+        main: `SELECT COUNT(*) AS late_orders,\n       COUNT(reason) AS with_reason\nFROM late_orders;`, hl: [2],
+        result: result('c.late_orders c.with_reason', [[3, 0]]),
+        report: report('Reason for delay', 'Unknown', 'bad', [['Late', 3, '3', 'bad'], ['With reason', 0, '0']], 'Ask the terminal. Do not guess.') },
+    ] },
+
+    { short: 'Ad hoc', tag: 'ROLE', views: [
+      { name: 'Clarify', title: '“How much diesel did Acme buy in March?”',
+        body: ['Two readings of the question give two answers. By order date it is 14,500 gallons. By load date it is 15,500.', 'So the first step of any ad hoc request is to clarify the question, the period and what the answer will be used for.'],
+        tables: [requests],
+        main: `SELECT\n  SUM(CASE WHEN order_date >= '2026-03-01'\n       AND order_date < '2026-04-01'\n      THEN gallons ELSE 0 END) AS by_order_date,\n  SUM(CASE WHEN load_date >= '2026-03-01'\n       AND load_date < '2026-04-01'\n      THEN gallons ELSE 0 END) AS by_load_date\nFROM orders\nWHERE customer = 'Acme'\n  AND product = 'ULSD';`, hl: [2, 5],
+        result: result('c.by_order_date c.by_load_date', [[14500, 15500]]),
+        report: report('Acme diesel, March', '14,500 or 15,500?', 'warn', [['Order date', 14500, '14,500'], ['Load date', 15500, '15,500']], 'Reply: “loaded in March, or ordered?”') },
+      { name: 'Check', title: 'Tie a small query to a known total',
+        body: ['They meant loaded. Before pulling out Acme, group everything loaded in March and add it up: 15,500 + 6,000 + 6,000 = 27,500.', 'Compare that with a total you already trust, such as the terminal’s monthly figure. If it ties, the filter and the dates are right.'],
+        tables: [requests],
+        main: `SELECT customer, product,\n       SUM(gallons) AS gallons\nFROM orders\nWHERE load_date >= '2026-03-01'\n  AND load_date < '2026-04-01'\nGROUP BY customer, product;`, hl: [4, 5],
+        result: result('a.customer a.product c.gallons', [['Acme', 'ULSD', 15500], ['Acme', 'REG', 6000], ['City', 'ULSD', 6000]]),
+        report: report('Loaded in March', '27,500 gal', 'ok', [['This query', 27500, '27,500'], ['Terminal', 27500, '27,500']], 'The invented terminal total agrees.') },
+      { name: 'Answer', title: 'Answer in one line, then save the query',
+        body: ['Give the one-line answer first and the detail after: “Acme loaded 15,500 gallons of diesel in March, in two loads.”', 'Save the query with a note so it can be rerun next month. The loop is the same whether the request comes from a sales manager, a support team or a project lead, and it is the habit behind the “process improvement” in many analyst job descriptions.'],
+        tables: [requests], mark: { 'orders:2': 'drop', 'orders:3': 'drop', 'orders:4': 'drop' },
+        main: `-- Acme diesel by LOAD date, March 2026\nSELECT SUM(gallons) AS gallons,\n       COUNT(*) AS load_count\nFROM orders\nWHERE customer = 'Acme'\n  AND product = 'ULSD'\n  AND load_date >= '2026-03-01'\n  AND load_date < '2026-04-01';`, hl: [1],
+        result: result('c.gallons c.load_count', [[15500, 2]]),
+        report: report('Acme diesel, March', '15,500 gal', 'ok', [['P1', 8000, '8,000'], ['P2', 7500, '7,500']], 'By load date.') },
+    ] },
   ],
 };

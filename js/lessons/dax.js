@@ -1,56 +1,139 @@
-import { code, table, list, bars } from './cards.js';
+import { LEGEND, report, result, table } from '../board.js';
 
-// Core. Calculated column vs measure, filter context and refresh, shown on an INVENTED six-row model. Every figure is computed from FACT below.
-const FACT = [['ULSD', 8000, 19680], ['ULSD', 8000, 19840], ['REG', 7500, 15750], ['REG', 8000, 16960], ['ULSD', 6000, 14820], ['B20', 3500, 9800]];
-const sum = (rows, i) => rows.reduce((a, r) => a + r[i], 0);
-const rowPrices = FACT.map((r) => r[2] / r[1]);
-const avgOfRatios = rowPrices.reduce((a, b) => a + b, 0) / rowPrices.length;
-const ratioOfSums = sum(FACT, 2) / sum(FACT, 1);
-const ul = FACT.filter((r) => r[0] === 'ULSD');
+// Core. Calculated column vs measure, filter context and refresh, on an INVENTED six-row model. Each DAX formula is shown with SQL that does
+// the same thing; tests/lessons.test.mjs runs the SQL. The DAX is not run by the test.
+const FACT = [[1, 'ULSD', 8000, 19680], [2, 'ULSD', 8000, 19840], [3, 'REG', 7500, 15750], [4, 'REG', 8000, 16960], [5, 'ULSD', 6000, 14820], [6, 'B20', 3500, 9800]];
+const fact = table('fact', 'id product gallons amount', FACT), gal = table('fact', 'id product gallons', FACT.map((r) => r.slice(0, 3)));
+const notDiesel = { 'fact:2': 'drop', 'fact:3': 'drop', 'fact:5': 'drop' };
+const source = table('source', 'load_id gallons loaded_on', [['L1', 8000, '2026-03-02'], ['L2', 8000, '2026-03-03'], ['L3', 7500, '2026-03-03'], ['L4', 8000, '2026-03-04']]);
+const monthly = table('monthly', 'month orders matched pct', [['Jan', 10, 9, 90], ['Feb', 2, 1, 50]]);
+const orders = table('orders', 'order_id gallons invoice_no', [['A-1', 8000, 'I-1'], ['A-2', 7500, 'I-2'], ['A-3', 6000, null], ['A-4', 8000, 'I-3']]);
 
 export default {
-  id: 'dax', group: 'desk', title: 'Measures, Columns and Refresh', icon: 'cog', time: 12, level: 'Intermediate',
+  id: 'dax', group: 'desk', title: 'Measures, Columns and Refresh', icon: 'cog', time: 20, level: 'Intermediate',
   tagline: 'When to compute in a column and when in a measure, how filter context changes an answer, and what a data refresh really does.',
-  stats: [
-    { id: 'tg', label: 'Total gallons', icon: 'droplet' }, { id: 'wp', label: 'Weighted price', icon: 'chart' },
-    { id: 'ar', label: 'Avg of row prices', icon: 'gauge' }, { id: 'ul', label: 'ULSD gallons', icon: 'flame' },
-  ],
-  legend: [['#e8a33a', 'column'], ['#7c63d0', 'measure'], ['#2a9d8f', 'refresh']],
+  stats: [], legend: LEGEND,
   learn: [
     { t: 'What a calculated column is and when it is computed', at: 0 }, { t: 'What a measure is and how filter context drives it', at: 1 },
     { t: 'How a slicer changes a measure’s result', at: 2 }, { t: 'Why ratios belong in measures', at: 3 },
     { t: 'What happens at data refresh', at: 4 }, { t: 'A rule of thumb for column versus measure', at: 5 },
   ],
-  build(s) {
-    s.floor(10, 10, 'concrete');
-    s.box('src', 0.6, 1.0, 0, 2.0, 1.8, 1.0, 'cream', { label: { t: 'source data', icon: 'database' } });
-    s.box('mod', 4.0, 3.2, 0, 2.2, 2.2, 1.4, 'orange', { label: { t: 'data model', icon: 'layers' } });
-    s.box('col', 4.2, 0.4, 0, 1.4, 1.4, 0.9, 'yellow', { from: 0, until: 0, label: { t: 'calculated column', icon: 'table' } });
-    s.box('mea', 7.4, 5.8, 0, 1.6, 1.6, 0.9, 'violet', { from: 1, label: { t: 'measure', icon: 'cog' } });
-    s.box('vis', 7.4, 1.2, 0, 1.8, 1.8, 1.0, 'white', { from: 2, label: { t: 'report visual', icon: 'chart' } });
-    s.flow('f1', [[2.6, 2.0, 0.05], [4.0, 4.0, 0.05]], 'data', { from: 4 });
-    s.flow('f2', [[6.2, 4.2, 0.05], [7.4, 6.4, 0.05]], 'data', { from: 1 });
-    s.flow('f3', [[6.2, 3.6, 0.05], [7.4, 2.4, 0.05]], 'data', { from: 2 });
-    s.card('c', 'CALCULATED COLUMN', code([`Price per gal =`, `  Fact[Amount] / Fact[Gallons]`, ``, `computed row by row at refresh`, `stored in the model (uses memory)`, `row context: one row at a time`], { y0: 38, gap: 15 }), { w: 300, h: 140, from: 0, until: 0 });
-    s.card('m', 'MEASURE', code([`Total Gallons =`, `  SUM ( Fact[Gallons] )`, ``, `computed when a visual asks`, `answer depends on filter context`, `all rows: ${sum(FACT, 1).toLocaleString()} gal`], { y0: 38, gap: 15 }), { w: 300, h: 140, from: 1, until: 1 });
-    s.card('f', 'SAME MEASURE, DIFFERENT FILTER', bars([['all', sum(FACT, 1)], ['ULSD', sum(ul, 1)], ['REG', sum(FACT.filter((r) => r[0] === 'REG'), 1)], ['B20', 3500]].map(([label, value], i) => ({ label, value, color: ['#bfbfb2', '#c2793a', '#e8a33a', '#9fdcd3'][i] })), { w: 300, labelW: 54, max: 42000, y0: 36, h: 14, gap: 9, fmt: (v) => v.toLocaleString(), note: 'Total Gallons under four slicer choices' }), { w: 300, h: 160, from: 2, until: 2 });
-    s.card('r', 'RATIO TRAP', code([`average of row prices = $${avgOfRatios.toFixed(4)}`, `SUM(amount)/SUM(gallons) = $${ratioOfSums.toFixed(4)}`, ``, `Weighted Price =`, `  DIVIDE ( SUM(Amount),`, `           SUM(Gallons) )`], { y0: 38, gap: 15 }), { w: 300, h: 140, from: 3, until: 3 });
-    s.card('rf', 'WHAT REFRESH DOES', list([['1', 'reads the source again'], ['2', 'recomputes columns'], ['3', 'measures need nothing stored'], ['4', 'stamp the “as of” time']], { gap: 28 }), { w: 300, h: 150, from: 4, until: 4 });
-  },
   steps: [
-    { short: 'Column', tag: 'CONCEPT', title: 'A calculated column is computed row by row', focus: ['src', 'mod', 'col', 'c'], flows: [],
-      body: ['A calculated column adds a new value to every row of a table. It is calculated when the data is refreshed, stored in the model, and available like any other column, for example to slice or group.', 'Because it is stored, it grows the model. It sees one row at a time, which is called row context.'], stats: {} },
-    { short: 'Measure', tag: 'CONCEPT', title: 'A measure is computed when a visual asks', focus: ['mod', 'mea', 'm'], flows: ['f2'],
-      body: ['A measure is a formula evaluated at the moment a visual needs it, over whichever rows the current filters leave. Nothing is stored per row.', `Total Gallons over all six invented rows is ${sum(FACT, 1).toLocaleString()}. The same formula returns something different inside each slicer choice, because its filter context is different.`], stats: { tg: sum(FACT, 1).toLocaleString() } },
-    { short: 'Filter context', tag: 'CONCEPT', title: 'The same measure answers differently by context', focus: ['mod', 'mea', 'vis', 'f'], flows: ['f2', 'f3'],
-      body: [`Pick ULSD in a slicer and Total Gallons becomes ${sum(ul, 1).toLocaleString()}. Pick REG and it becomes ${sum(FACT.filter((r) => r[0] === 'REG'), 1).toLocaleString()}. The model applies the slicer to the dimension, the filter flows to the fact table, and the measure sums whatever remains.`, 'This is why a measure can power many visuals without being rewritten.'], stats: { ul: sum(ul, 1).toLocaleString() } },
-    { short: 'Ratios', tag: 'NUMBERS', title: 'Ratios belong in measures', focus: ['mod', 'mea', 'r'], flows: ['f2'],
-      body: [`A calculated column of price per gallon, averaged, gives $${avgOfRatios.toFixed(4)}. A measure that divides total dollars by total gallons gives $${ratioOfSums.toFixed(4)}. The second weights each load by its volume and is the right price.`, 'DIVIDE also handles a zero denominator safely by returning blank instead of an error.'],
-      callout: { k: 'warn', t: 'Averaging a column of ratios is a common silent error. Sum the numerator and denominator, then divide.' }, stats: { wp: `$${ratioOfSums.toFixed(3)}`, ar: `$${avgOfRatios.toFixed(3)}` } },
-    { short: 'Refresh', tag: 'METHOD', title: 'Refresh reloads data and recomputes columns', focus: ['src', 'mod', 'rf'], flows: ['f1'],
-      body: ['A scheduled refresh reads the source again and rebuilds the stored tables and calculated columns. Measures are not stored, so they simply give new answers from the new rows.', 'Common refresh problems: expired credentials, a source column renamed or removed, and a source that changes row counts. Show the “data as of” time on the report so readers know how fresh it is.'],
-      callout: { k: 'know', t: 'A stale report with a clear “as of” stamp is honest. A stale report without one is a trap.' } },
-    { short: 'Rule', tag: 'METHOD', title: 'Rule of thumb: column to slice, measure to total', focus: ['col', 'mea', 'mod'], flows: [],
-      body: ['Use a column when you need a value to filter, group or sort by, such as “is matched” or “price band”. Use a measure when you need a total, ratio or percentage that must respond to filters.', 'If you are tempted to store a percentage in a column, you probably want a measure.'] },
+    { short: 'Column', tag: 'CONCEPT', views: [
+      { name: 'Row by row', title: 'A calculated column is computed row by row',
+        body: ['A calculated column adds a new value to every row. It sees one row at a time, which is called row context: row 1 divides its own 19,680 by its own 8,000.', 'It is calculated when the data is refreshed and stored in the model, so six rows means six stored values. On millions of rows that costs memory.'],
+        tables: [fact], key: 'product', fmt: { price: 2 },
+        alt: { name: 'DAX', code: `Price =\nDIVIDE ( 'fact'[amount], 'fact'[gallons] )` },
+        main: `SELECT id, product,\n       amount * 1.0 / gallons AS price\nFROM fact\nORDER BY id;`, hl: [2],
+        result: result('a.id a.product c.price', [[1, 'ULSD', 2.46], [2, 'ULSD', 2.48], [3, 'REG', 2.1], [4, 'REG', 2.12], [5, 'ULSD', 2.47], [6, 'B20', 2.8]]),
+        report: report('Values stored', '6', 'ok', [], 'One per row, kept until the next refresh.') },
+      { name: 'Slice by it', title: 'A column can be grouped and filtered',
+        body: ['Because the value is stored on the row, you can use it like any other column. Here a price band puts each lifting in “high” or “low”, and the report groups by it.', 'A slicer or a chart axis needs a column. A measure cannot do that job.'],
+        tables: [fact], key: 'product', temp: [table('banded', 'id band gallons', [[1, 'high', 8000], [2, 'high', 8000], [3, 'low', 7500], [4, 'low', 8000], [5, 'high', 6000], [6, 'high', 3500]])],
+        alt: { name: 'DAX', code: `Band =\nIF ( 'fact'[price] >= 2.4, "high", "low" )` },
+        with: `WITH banded AS (\n  SELECT id, gallons,\n    CASE WHEN amount * 1.0 / gallons >= 2.4\n      THEN 'high' ELSE 'low' END AS band\n  FROM fact\n)\n`, main: `SELECT band, SUM(gallons) AS gallons\nFROM banded\nGROUP BY band;`, hl: [3, 4, 9],
+        result: result('b.band c.gallons', [['high', 25500], ['low', 15500]]),
+        report: report('Gallons by price band', '2 bands', 'ok', [['High', 25500, '25,500'], ['Low', 15500, '15,500']], 'High means $2.40 or more.') },
+    ] },
+
+    { short: 'Measure', tag: 'CONCEPT', views: [
+      { name: 'One total', title: 'A measure is computed when a visual asks',
+        body: ['A measure is a formula. Nothing is stored per row. When a visual needs it, the formula runs over whichever rows the current filters leave.', 'With no filter, Total Gallons adds all six rows: 41,000.'],
+        tables: [gal], key: 'product',
+        alt: { name: 'DAX', code: `Total Gallons =\nSUM ( 'fact'[gallons] )` },
+        main: `SELECT SUM(gallons) AS total_gallons\nFROM fact;`, hl: [1],
+        result: result('c.total_gallons', [[41000]]),
+        report: report('Total Gallons', '41,000', 'ok', [], 'A card visual with no filter.') },
+      { name: 'In a table', title: 'Each row of a visual asks again',
+        body: ['Put product on the rows of a table visual and drop in the same measure. Power BI runs it once per product, each time over that product’s rows only.', 'In SQL you would write a new query with `GROUP BY`. In Power BI the formula has not changed.'],
+        tables: [gal], key: 'product',
+        alt: { name: 'DAX', code: `-- the same measure, with product on rows\nTotal Gallons =\nSUM ( 'fact'[gallons] )` },
+        main: `SELECT product,\n       SUM(gallons) AS total_gallons\nFROM fact\nGROUP BY product\nORDER BY total_gallons DESC;`, hl: [4],
+        result: result('a.product c.total_gallons', [['ULSD', 22000], ['REG', 15500], ['B20', 3500]]),
+        report: report('Total Gallons', 'by product', 'ok', [['ULSD', 22000, '22,000'], ['REG', 15500, '15,500'], ['B20', 3500, '3,500']], 'One formula, three answers.') },
+    ] },
+
+    { short: 'Filter context', tag: 'CONCEPT', views: [
+      { name: 'A slicer', title: 'The same measure answers differently by context',
+        body: ['Filter context is the set of filters in force when a measure runs. Pick ULSD in a slicer and three rows leave the table, so Total Gallons becomes 22,000. Pick REG and it becomes 15,500.', 'This is why one measure can power many visuals without being rewritten.'],
+        tables: [gal], key: 'product', mark: notDiesel,
+        alt: { name: 'DAX', code: `-- slicer: product = "ULSD"\nTotal Gallons =\nSUM ( 'fact'[gallons] )` },
+        main: `SELECT SUM(gallons) AS total_gallons\nFROM fact\nWHERE product = 'ULSD';`, hl: [3],
+        result: result('c.total_gallons', [[22000]]),
+        report: report('Slicer: ULSD', '22,000', 'ok', [['Kept', 22000, '22,000'], ['All', 41000, '41,000']], '3 of 6 rows remain.') },
+      { name: 'Ignore it', title: 'CALCULATE can remove a filter',
+        body: ['To show ULSD as a share of everything, the top of the fraction must obey the slicer and the bottom must ignore it.', '`CALCULATE` runs a measure under changed filters, and `ALL` removes the ones on this table. The result is 22,000 ÷ 41,000 = 53.7%. In SQL the bottom is a separate subquery with no `WHERE`.'],
+        tables: [gal], key: 'product', mark: { 'fact:0': 'none' }, fmt: { share_pct: 1 },
+        alt: { name: 'DAX', code: `Share of Gallons =\nDIVIDE (\n  [Total Gallons],\n  CALCULATE ( [Total Gallons], ALL ( 'fact' ) )\n)` },
+        main: `SELECT ROUND(100.0 * SUM(gallons)\n  / (SELECT SUM(gallons) FROM fact), 1)\n  AS share_pct\nFROM fact\nWHERE product = 'ULSD';`, hl: [2, 5],
+        result: result('c.share_pct', [[53.7]]),
+        report: report('ULSD share', '53.7%', 'ok', [['ULSD', 22000, '22,000'], ['All products', 41000, '41,000']], 'The slicer changes the top only.') },
+    ] },
+
+    { short: 'Ratios', tag: 'NUMBERS', views: [
+      { name: 'Trap', title: 'Averaging a column of ratios',
+        body: ['Take the stored price column and average it: $2.4050. Six prices, each counted once.', 'The 3,500-gallon B20 load has the highest price and the same say as an 8,000-gallon load, so the average is too high.'],
+        tables: [fact], key: 'product', mark: { 'fact:5': 'bad' }, fmt: { avg_price: 4 },
+        alt: { name: 'DAX', code: `Avg Price =\nAVERAGE ( 'fact'[price] )` },
+        main: `SELECT\n  ROUND(AVG(amount * 1.0 / gallons), 4)\n    AS avg_price\nFROM fact;`, hl: [2],
+        result: result('c.avg_price', [[2.405]], { 0: 'bad' }),
+        report: report('Price per gallon', '$2.405', 'bad', [['Average', 2.405, '$2.405', 'bad'], ['True', 2.3622, '$2.362']], '4 cents a gallon too high.') },
+      { name: 'Measure', title: 'Ratios belong in measures',
+        body: ['Add the dollars, add the gallons, then divide: 96,850 ÷ 41,000 = $2.3622. Each load now counts in proportion to its size.', 'As a measure it also stays right under any slicer, because both sums are redone for the rows that remain.'],
+        callout: { k: 'warn', t: 'Averaging a column of ratios is a common silent error. Sum the top, sum the bottom, then divide.' },
+        tables: [fact], key: 'product', fmt: { weighted_price: 4 },
+        alt: { name: 'DAX', code: `Weighted Price =\nDIVIDE (\n  SUM ( 'fact'[amount] ),\n  SUM ( 'fact'[gallons] )\n)` },
+        main: `SELECT\n  ROUND(SUM(amount) * 1.0\n    / SUM(gallons), 4) AS weighted_price\nFROM fact;`, hl: [2, 3],
+        result: result('c.weighted_price', [[2.3622]]),
+        report: report('Price per gallon', '$2.362', 'ok', [['Dollars', 96850, '$96,850'], ['Gallons', 41000, '41,000']], 'Total dollars over total gallons.') },
+      { name: 'Zero gallons', title: 'Dividing by zero',
+        body: ['Load 7 has a $50 fee and no gallons. Dividing by zero is an error in many databases and stops the whole query.', '`DIVIDE` in DAX returns a blank instead. In SQL, `NULLIF(gallons, 0)` turns the zero into `NULL`, and the answer becomes `NULL`: there is no price per gallon when there are no gallons.'],
+        tables: [table('fact', 'id gallons amount', [[1, 8000, 19680], [7, 0, 50]])], key: 'id', mark: { 'fact:1': 'bad' }, fmt: { price: 2 },
+        alt: { name: 'DAX', code: `Weighted Price =\nDIVIDE ( SUM ( 'fact'[amount] ),\n         SUM ( 'fact'[gallons] ) )` },
+        main: `SELECT id,\n  amount * 1.0 / NULLIF(gallons, 0) AS price\nFROM fact;`, hl: [2],
+        result: result('a.id c.price', [[1, 2.46], [7, null]]),
+        report: report('Load 7', 'blank', 'ok', [], 'A blank is honest. An error hides every row.') },
+    ] },
+
+    { short: 'Refresh', tag: 'METHOD', views: [
+      { name: 'Before', title: 'Between refreshes the model is a copy',
+        body: ['Power BI’s import mode keeps its own copy of the data. Load L4 is in the source and the model has not seen it yet.', 'The report shows 23,500 gallons, which was right at the last refresh. This query finds the rows the model is missing.'],
+        callout: { k: 'know', t: 'A stale report with a clear “as of” stamp is honest. A stale report without one is a trap.' },
+        tables: [source, table('model', 'load_id gallons', source.rows.slice(0, 3).map((r) => r.slice(0, 2)))], join: { left: 'source', right: 'model', key: 'load_id' },
+        main: `SELECT s.load_id, s.gallons, s.loaded_on\nFROM source s\nLEFT JOIN model m\n  ON m.load_id = s.load_id\nWHERE m.load_id IS NULL;`, hl: [5],
+        result: result('a.load_id a.gallons a.loaded_on', [['L4', 8000, '2026-03-04']], { 0: 'bad' }),
+        report: report('Total Gallons', '23,500', 'warn', [['Model', 23500, '23,500'], ['Source', 31500, '31,500']], 'Data as of 3 March.') },
+      { name: 'After', title: 'Refresh reloads data and recomputes columns',
+        body: ['A refresh reads the source again and rebuilds the stored tables and calculated columns. Measures are not stored, so they simply give new answers from the new rows: 31,500.', 'Common problems are expired credentials, a source column renamed or removed, and an unexpected change in row count. Show the “data as of” date on the report so readers know how fresh it is.'],
+        tables: [table('model', 'load_id gallons loaded_on', source.rows)], key: 'load_id',
+        alt: { name: 'DAX', code: `Data As Of =\nMAX ( 'model'[loaded_on] )` },
+        main: `SELECT SUM(gallons) AS total_gallons,\n       COUNT(*) AS row_count,\n       MAX(loaded_on) AS data_as_of\nFROM model;`, hl: [2, 3],
+        result: result('c.total_gallons c.row_count c.data_as_of', [[31500, 4, '2026-03-04']]),
+        report: report('Total Gallons', '31,500', 'ok', [['Before', 23500, '23,500'], ['After', 31500, '31,500']], 'Data as of 4 March, 4 rows.') },
+    ] },
+
+    { short: 'Rule', tag: 'METHOD', views: [
+      { name: 'Column', title: 'Use a column to slice',
+        body: ['You want to split a report into matched and unmatched orders. That needs a value on every row to group by, so it is a column.', 'Use a column for anything you filter, group or sort by, such as “is matched” or “price band”.'],
+        tables: [orders], key: 'order_id',
+        alt: { name: 'DAX', code: `Is Matched =\nIF ( ISBLANK ( 'orders'[invoice_no] ),\n     "no", "yes" )` },
+        main: `SELECT\n  CASE WHEN invoice_no IS NULL\n    THEN 'no' ELSE 'yes' END AS is_matched,\n  SUM(gallons) AS gallons\nFROM orders\nGROUP BY\n  CASE WHEN invoice_no IS NULL\n    THEN 'no' ELSE 'yes' END;`, hl: [2, 3],
+        result: result('c.is_matched c.gallons', [['yes', 23500], ['no', 6000]]),
+        report: report('Slice by', 'Is Matched', 'ok', [['yes', 23500, '23,500'], ['no', 6000, '6,000', 'bad']], 'The column becomes the axis.') },
+      { name: 'Trap', title: 'A stored percentage cannot be totaled',
+        body: ['Someone stored each month’s match percentage in a column. The yearly figure averages the two: (90 + 50) ÷ 2 = 70%.', 'January had 10 orders and February had 2, and they count the same.'],
+        tables: [monthly], key: 'month', mark: { 'monthly:1': 'bad' }, fmt: { avg_pct: 1 },
+        main: `SELECT AVG(pct) AS avg_pct\nFROM monthly;`, hl: [1],
+        result: result('c.avg_pct', [[70]], { 0: 'bad' }),
+        report: report('Match rate', '70%', 'bad', [['Shown', 70, '70.0%', 'bad'], ['True', 83.3, '83.3%']], 'Two orders outweigh their size.') },
+      { name: 'Measure', title: 'Use a measure to total',
+        body: ['Keep the counts and divide at the end: 10 matched out of 12 orders is 83.3%. The formula works for a month, a quarter or a year.', 'Use a measure for any total, ratio or percentage that must respond to filters. If you are tempted to store a percentage in a column, you probably want a measure.'],
+        callout: { k: 'key', t: 'Column to slice, measure to total.' },
+        tables: [monthly], key: 'month', fmt: { match_pct: 1 },
+        alt: { name: 'DAX', code: `Match Rate =\nDIVIDE (\n  SUM ( 'monthly'[matched] ),\n  SUM ( 'monthly'[orders] )\n)` },
+        main: `SELECT ROUND(100.0 * SUM(matched)\n  / SUM(orders), 1) AS match_pct\nFROM monthly;`, hl: [1, 2],
+        result: result('c.match_pct', [[83.3]]),
+        report: report('Match rate', '83.3%', 'ok', [['Matched', 10, '10'], ['Orders', 12, '12']], 'Right for any period you pick.') },
+    ] },
   ],
 };

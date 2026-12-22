@@ -15,6 +15,16 @@ The site uses public information only: no names, no inside claims.
 5. **Analyst desk** (4): Star Schema, Measures/Columns/Refresh, SQL Matching Drills, SQL Beyond Matching
 6. **Work: Diesel Monitor** (6): the question, three files one chain, PO lines (taxes, blends, add-ons), matched/unmatched/flagged, monthly series, from Columbus diesel to a seller's desk
 
+## SQL board lessons
+
+The eight data lessons (all of group 04 and group 05) use a SQL board in place of the isometric scene: Order to Cash, Where Records Break, KPIs for Order Data, Why Did the Number Move?, Star Schema, Measures/Columns/Refresh, SQL Matching Drills and SQL Beyond Matching. Each step has one to three views, 118 in total. A view shows the source tables, the join lines, the query result, a small report and the SQL. All rows are invented.
+
+On a computer the lesson fits one screen. The board can be zoomed (scroll, pinch, the + and - buttons or keys) and moved (drag); double-click, Fit or F puts it back. Only the right column scrolls. On phones the page scrolls and the tables stack.
+
+- `js/board.js` and `css/board.css` draw the board, and `js/zoom.js` handles zoom and pan. A lesson uses the board when its steps carry `views`.
+- Links can point at a view: `#/breaks/3/2` is step 3, second view.
+- `node tests/lessons.test.mjs` (Node 24 or later) runs every query on SQLite and compares the rows with the ones on the page. Run it after editing a lesson. DAX and Python snippets are not run by the test.
+
 ## Two tracks
 
 - **Core** (groups 01 to 05, 21 lessons): general concepts such as crude in and products out, crack spreads, terminals, pricing, hedging, order-to-cash and SQL/DAX drills. They stand on their own.

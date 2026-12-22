@@ -1,0 +1,127 @@
+/* SQL board: source tables, join lines, query result and report (js/board.js). Colours: a = first table, b = second table, c = calculated. */
+:root{--ta:#e9a58f;--tb:#7fc0b5;--tc:#d9c26a;--ta-bg:#fae6df;--tb-bg:#dcefeb;--tc-bg:#f6edcb;--bad:#c23b32;--bad-bg:#fbdcd8;--ok:#2a7d6f;--warn:#a97f12;--edge:#2b1218}
+:root[data-theme=dark]{--ta-bg:#57302a;--tb-bg:#1f4640;--tc-bg:#4b401a;--bad:#ff8c80;--bad-bg:#6b2422;--ok:#6ccab9;--warn:#e2c25a;--edge:#c3a5ac}
+
+.layout.sql .tagline,.layout.sql .playcard,.layout.sql .stepper-head{display:none}
+.layout.sql .stage{overflow:visible}
+.layout.sql .stagefoot .ctrls{display:flex}
+.zoombar{display:flex;gap:6px}.zoombar .cbtn{min-width:36px;justify-content:center}
+
+/* One screen: header line, zoomable board and stepper on the left; the right column is the only thing that scrolls. */
+@media(min-width:861px){
+  .layout.sql{height:calc(100dvh - 67px);min-height:480px;max-width:none;padding:12px;gap:12px;align-items:stretch;grid-template-columns:minmax(0,1fr) clamp(320px,30vw,440px)}
+  .layout.sql .stage-card{display:flex;flex-direction:column;min-width:0;min-height:0;padding:12px 14px}
+  .layout.sql .crumb{margin-bottom:4px;font-size:11.5px}
+  .layout.sql h1{font-size:26px}.layout.sql .titlerow{gap:6px 10px;margin-bottom:10px}
+  .layout.sql .stage{flex:1;min-height:0;display:flex;flex-direction:column}
+  .layout.sql .canvas{flex:1;min-height:0;position:relative;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  .layout.sql .canvas:active{cursor:grabbing}
+  .layout.sql .board{position:absolute;left:0;top:0;width:max-content;transform-origin:0 0;padding:4px;grid-template-columns:minmax(560px,max-content) 240px}
+  .layout.sql .z-db,.layout.sql .z-res{grid-column:1}.layout.sql .z-rep{grid-column:2;grid-row:1/span 3}
+  .layout.sql .z-db .zone-in{gap:110px}.layout.sql .z-db .zone-in:has(.tbl:nth-child(3)){gap:60px}
+  /* split: tables on the left, result above report on the right */
+  .layout.sql .board[data-layout=split]{grid-template-columns:max-content max-content;grid-template-rows:auto 1fr}
+  .board[data-layout=split] .z-db{grid-column:1}.board[data-layout=split] .z-db:not(:has(~ .z-db)):not(.z-db ~ .z-db){grid-row:1/span 2}
+  .layout.sql .board[data-layout=split] .z-res{grid-column:2;grid-row:1}.layout.sql .board[data-layout=split] .z-rep{grid-column:2;grid-row:2}
+  /* row: every panel side by side, for tall tables */
+  .layout.sql .board[data-layout=row]{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:max-content}
+  .layout.sql .board[data-layout=row] .zone{grid-column:auto;grid-row:1}.board[data-layout=row] .rep{width:214px}
+  .board[data-layout=row] .z-db + .z-db{margin-left:60px}.board[data-layout=row] .beside{order:1}
+  .layout.sql .z-db:has(.beside) .zone-in{gap:30px}
+  /* the longest SQL line is 50 characters, so the type shrinks a little before the query has to scroll */
+  .sqlcard{container-type:inline-size}.layout.sql .sqlcard pre{font-size:clamp(10.6px,calc((100cqw - 40px)/31),12.2px)}
+  .layout.sql .stagefoot{gap:12px;padding:8px 10px;border-top:1px solid var(--line);background:var(--card)}
+  .layout.sql .legend{margin-left:auto;gap:4px 12px;font:11px var(--mono);color:var(--muted)}.panhint{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:right;font-size:11px;text-transform:none;letter-spacing:0}
+  .layout.sql .stagefoot .ctrls{flex-wrap:nowrap;margin-left:0}
+  .layout.sql .stagefoot .c-rst{font-size:0;gap:0;padding:0 10px}.layout.sql .stagefoot .c-rst svg{width:15px;height:15px}
+  .layout.sql .zoombar{margin-left:auto}
+  .layout.sql .stepper{margin-top:10px;padding:8px 12px}
+  .layout.sql .dot{flex-direction:row;justify-content:center;gap:8px}.layout.sql .dot:before{display:none}
+  .layout.sql .dot span{height:auto;max-width:none;white-space:nowrap;text-overflow:ellipsis;font-size:12.5px}
+  .layout.sql .side{position:static;min-height:0;overflow-y:auto;overscroll-behavior:contain;gap:12px;padding-right:2px;scrollbar-width:thin}
+  .layout.sql .side > *{flex:none}
+  .layout.sql .step{padding:16px 18px 0}.layout.sql .step h2{margin:14px 0 10px;font-size:26px}
+  .layout.sql .step-body{max-height:none;overflow:visible;padding-right:0}.layout.sql .step-body p{font-size:15px;line-height:1.6}
+  .layout.sql .step .navrow{position:sticky;bottom:0;margin:12px -18px 0;padding:12px 18px;background:var(--card);border-top:1px solid var(--line)}
+  .layout.sql .step .hint{display:none}
+}
+@media(min-width:861px) and (max-width:1380px){.panhint{visibility:hidden}}
+@media(min-width:861px) and (max-width:1260px){.layout.sql .legend,.layout.sql .titlerow .chip{display:none}}
+@media(min-width:861px) and (max-width:1180px){.layout.sql .dot span{display:none}.layout.sql .dot.cur span{display:block}}
+@media(max-width:860px){.zoombar,.panhint{display:none}}
+
+.phases{display:flex;gap:8px;padding:10px 10px 6px}
+.phases button{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;min-height:34px;border:1px solid var(--line);background:var(--card);color:var(--muted);font:12.5px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.phases button i{width:9px;height:9px;border-radius:50%;background:var(--bad)}
+.phases button i.warn{background:var(--warn)}.phases button i.ok{background:var(--ok)}
+.phases button[aria-pressed=true]{border-color:var(--edge);color:var(--ink);box-shadow:3px 3px 0 var(--edge)}
+
+.board{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,250px);gap:14px;padding:14px}
+.zone{min-width:0;padding:10px 12px 14px;border:1px dashed color-mix(in srgb,var(--muted) 55%,transparent);background:color-mix(in srgb,var(--card) 45%,transparent)}
+.zone h3{margin:0 0 8px;font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.z-db{grid-column:1/-1}
+.z-db .zone-in{display:flex;justify-content:space-between;align-items:flex-start;gap:70px}
+.z-db .tbl.b:only-child{margin-left:auto}
+.z-res .zone-in{display:flex}
+.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+.wires path{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-dasharray:1;animation:wire .5s ease-out both;animation-delay:calc(var(--i)*90ms)}
+.wires circle{fill:var(--ink)}
+@keyframes wire{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+
+.tbl{min-width:0;max-width:100%;border:1.5px solid var(--edge);background:var(--card);box-shadow:4px 4px 0 var(--edge)}
+.tbl.a{box-shadow:4px 4px 0 var(--ta)}.tbl.b{box-shadow:4px 4px 0 var(--tb)}
+.tbl-h{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:8px 12px;border-bottom:1px solid var(--line);font:13.5px var(--mono)}
+.tbl-h b{font-weight:600}.tbl-h span{font-size:11px;padding:1px 7px;background:var(--tag);white-space:nowrap}
+.tbl-s{overflow-x:auto;padding:0 8px 7px}
+.tbl table{min-width:100%;border-collapse:separate;border-spacing:0 5px;font:13.5px var(--mono)}
+.tbl th{padding:4px 13px 0;text-align:left;font-weight:500;font-size:11px;color:var(--muted);white-space:nowrap}
+.tbl td{padding:4px 13px;white-space:nowrap;border:solid var(--edge);border-width:1px 0;font-variant-numeric:tabular-nums}
+.tbl td:first-child{border-left-width:1px}.tbl td:last-child{border-right-width:1px}
+.tbl.c{box-shadow:4px 4px 0 var(--tc)}.tbl.c td{background:var(--tc-bg)}
+.z-db .zone-in:has(.tbl:nth-child(3)){gap:30px}.zone-in:has(.tbl:nth-child(3)) :is(th,td){padding-left:7px;padding-right:7px}
+.tbl.a td{background:var(--ta-bg)}.tbl.b td{background:var(--tb-bg)}
+.res td.ca{background:var(--ta-bg)}.res td.cb{background:var(--tb-bg)}.res td.cc{background:var(--tc-bg)}
+.tbl tr.miss td{border-style:dashed;background:transparent}
+.tbl tr.bad td{border-color:var(--bad);border-width:2px 0}.tbl tr.bad td:first-child{border-left-width:2px}.tbl tr.bad td:last-child{border-right-width:2px}
+.tbl tr.drop td{border-style:dashed;background:transparent;color:var(--muted);text-decoration:line-through}
+.res tbody tr{animation:rowin .35s ease-out both;animation-delay:calc(150ms + var(--i)*80ms)}
+@keyframes rowin{from{opacity:0;transform:translateY(8px)}}
+.key{display:inline-block;padding:0 6px;border:1px solid color-mix(in srgb,var(--ink) 40%,transparent);background:var(--card)}
+.key.k1{background:#f4dc8c;color:#2b1218}.key.k2{background:#bcd3f5;color:#2b1218}.key.k3{background:#efc3dc;color:#2b1218}.key.k4{background:#c5e0b4;color:#2b1218}
+.sp{color:var(--bad);font-weight:700}
+.nul{padding:0 6px;border:1px dashed var(--muted);color:var(--muted);font-size:11px;background:var(--card)}
+
+.rep{padding:14px;border:1.5px solid var(--edge);background:var(--card);box-shadow:4px 4px 0 var(--edge);border-top:6px solid var(--bad)}
+.rep.warn{border-top-color:var(--warn)}.rep.ok{border-top-color:var(--ok)}
+.rep small{display:block;font-size:13px;color:var(--muted)}
+.rep strong{display:block;margin:2px 0 10px;font-size:27px;font-weight:500;letter-spacing:-.04em;line-height:1.15}
+.bar{display:grid;grid-template-columns:auto 1fr;gap:0 8px;margin-top:7px;font-size:12.5px}
+.bar b{text-align:right;font:500 12px var(--mono)}.bar i{grid-row:2;grid-column:1/-1;height:9px;border:1px solid var(--edge);background:linear-gradient(var(--ok),var(--ok)) no-repeat 0/var(--w) 100%}
+.bar.bad i{background-image:linear-gradient(var(--bad),var(--bad))}
+.rep p{margin:12px 0 0;font-size:13px;line-height:1.45}
+
+.sqlcard h3{display:flex;justify-content:space-between;align-items:center;margin:0;padding:12px 18px;font:12.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;font-weight:400}
+.sqlcard h3 span{letter-spacing:.02em;text-transform:none;color:var(--muted)}
+.sqlcard pre + h3{border-top:1px solid var(--line)}
+.sqlcard pre{margin:0;padding:12px 0;overflow-x:auto;background:#24141a;color:#f3e6e8;font:12.2px/1.65 var(--mono);counter-reset:l}
+.src{all:unset}
+.ln{display:block;min-width:max-content;padding:0 16px 0 0;counter-increment:l}
+.ln:before{content:counter(l);display:inline-block;width:30px;padding-right:10px;text-align:right;color:#a78a92}
+.ln.hl{background:#5a2636;box-shadow:inset 3px 0 0 #f0a08a}
+.ln .k{color:#f4a591}.ln .f{color:#8fd3c6}.ln .s{color:#e8cf7a}.ln .n{color:#b9c8f2}
+
+.hint-k{display:none;float:right;letter-spacing:0;text-transform:none}   /* phones stack the tables, so key colours stand in for the join lines */
+@media(max-width:860px){
+  /* the board is taller than a phone screen, so the explanation and SQL come first and the board scrolls normally */
+  .layout.sql .side{order:1;margin:0 0 14px}.layout.sql .stage{order:2;position:relative;top:auto}.layout.sql .stepper{order:3}
+  .layout.sql .step{scroll-margin-top:calc(var(--bar) + 10px)}
+}
+@media(max-width:640px){
+  .board{grid-template-columns:minmax(0,1fr);gap:10px;padding:10px}
+  .z-db .zone-in{flex-direction:column;gap:14px}
+  .z-db .tbl.b:only-child{margin-left:0}
+  .hint-k{display:inline}
+  .phases{padding:10px 10px 0;gap:6px}
+  .zone{padding:8px 8px 12px}.tbl-s{padding:0 6px 6px}.tbl table{font-size:12.5px}.tbl th,.tbl td{padding-left:6px;padding-right:6px}.key{padding:0 4px}
+}
+@media(prefers-reduced-motion:reduce){.wires path,.res tbody tr{animation:none}}

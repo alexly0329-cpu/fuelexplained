@@ -1,4 +1,6 @@
 import { makeScene, spriteHTML, ic } from './iso.js';
+import { boardHTML, codeHTML, drawWires, viewName } from './board.js';
+import { makeZoom } from './zoom.js';
 import crude from './lessons/crude.js';
 import quality from './lessons/quality.js';
 import conversion from './lessons/conversion.js';
@@ -62,7 +64,7 @@ document.getElementById('app').innerHTML = `${spriteHTML()}
 <div class="zoomwrap" id="zoom" role="dialog" aria-label="Chart" aria-hidden="true"><div class="zoombox" id="zb"></div></div>
 <div class="modal" id="modal"><input id="q" placeholder="Search lessons…" autocomplete="off" aria-label="Search lessons"/><div id="results"></div></div>`;
 
-let L, step = 0, vars = [], paused = false, playing = false, timer = null, speed = 1;
+let zoomer, L, step = 0, view = 0, vars = [], paused = false, playing = false, timer = null, speed = 1;
 const done = new Set(store.get('fuel-done', []));
 
 // ---------- theme ----------
@@ -117,7 +119,7 @@ document.addEventListener('toggle', (e) => {
   } else openGroups.delete(d.dataset.g);
 }, true);
 function results(q) {
-  const m = LESSONS.filter((l) => (l.title + l.tagline + (l.steps || []).map((s) => s.title + s.body.join(' ')).join(' ')).toLowerCase().includes(q.toLowerCase()));
+  const m = LESSONS.filter((l) => (l.title + l.tagline + (l.steps || []).flatMap((s) => s.views || [s]).map((s) => s.title + s.body.join(' ')).join(' ')).toLowerCase().includes(q.toLowerCase()));
   $('#results').innerHTML = m.map((l) => link(l, LESSONS.indexOf(l))).join('') || '<p style="color:var(--muted)">No match.</p>';
 }
 $('#q').oninput = (e) => results(e.target.value);
@@ -135,7 +137,8 @@ const controls = () => `<div class="ctrls" role="group" aria-label="Playback">
 function mount(l) {
   stopPlay();
   L = l;
-  $('#page').className = l.sandbox ? 'layout' : 'layout fit';   // "fit": on desktop the lesson fills the window height
+  const sql = !l.sandbox && !!l.steps[0].views;                 // SQL board lessons: tables and queries in place of the isometric scene
+  $('#page').className = l.sandbox ? 'layout' : sql ? 'layout sql' : 'layout fit';   // "fit": on desktop the lesson fills the window height
   if (l.track === 'work' && navFilter === 'core') navFilter = 'all';   // a shared link to a Work lesson opens with it visible in the menu
   const [gn, gname, glist] = GROUPS.find((g) => g[2].includes(l));
   const vis = glist.filter((x) => showIn(x) || x === l);   // lesson numbers follow the menu filter
@@ -146,16 +149,19 @@ function mount(l) {
     if (!done.has(l.id)) { done.add(l.id); store.set('fuel-done', [...done]); }
     drawNav(); return;
   }
-  const s = makeScene(); l.build(s);
+  const s = sql ? null : makeScene(); if (s) l.build(s);
+  const legend = `<div class="legend">${l.legend.map((x) => `<span><i style="background:${x[0]}"></i>${x[1]}</span>`).join('')}</div>`;
+  const learn = `<div class="card learn"><h3>Knowledge Check</h3><ul id="learn">${l.learn.map((x) => `<li><i></i>${x.t}</li>`).join('')}</ul></div>`;
   $('#page').innerHTML = `
   <section class="card stage-card">
     <div class="crumb">${gn}. ${gname} <span style="opacity:.5">/</span> <b>Lesson ${vis.indexOf(l) + 1} of ${vis.length}</b></div>
-    <div class="titlerow"><h1>${l.title}</h1><span class="chip">${ic('clock')} ${l.time} min</span><span class="chip">${ic('gauge')} ${l.level}</span><span class="chip s">${ic('layers')} ${l.steps.length} steps</span>${l.track === 'work' ? '<span class="chip t">WORK</span>' : ''}</div>
+    <div class="titlerow"><h1>${l.title}</h1><span class="chip">${ic('clock')} ${l.time} min</span><span class="chip">${ic('gauge')} ${l.level}</span><span class="chip s">${ic('layers')} ${l.steps.length} steps</span>${l.track === 'work' ? '<span class="chip t">WORK</span>' : ''}${sql ? legend : ''}</div>
     <p class="tagline">${l.tagline}</p>
     <div class="stage">
-      <div class="stats">${l.stats.map((x) => `<div class="stat" data-stat="${x.id}"><small>${ic(x.icon)} ${x.label}</small><b>—</b></div>`).join('')}</div>
-      <svg class="scene" id="scene" viewBox="${s.vb.join(' ')}" role="img" aria-label="${l.title} diagram">${s.render()}</svg>
-      <div class="stagefoot"><div class="legend">${l.legend.map((x) => `<span><i style="background:${x[0]}"></i>${x[1]}</span>`).join('')}</div><span class="zoomhint">tap a chart to enlarge</span>
+      ${sql ? `<div class="phases" id="phases" role="group" aria-label="View"></div><div class="canvas" id="canvas"><div class="board" id="board"></div></div>`
+    : `<div class="stats">${l.stats.map((x) => `<div class="stat" data-stat="${x.id}"><small>${ic(x.icon)} ${x.label}</small><b>—</b></div>`).join('')}</div>
+      <svg class="scene" id="scene" viewBox="${s.vb.join(' ')}" role="img" aria-label="${l.title} diagram">${s.render()}</svg>`}
+      <div class="stagefoot">${sql ? '' : legend}${sql ? `<span class="panhint">drag to move · scroll to zoom · double-click to fit</span><div class="zoombar" role="group" aria-label="Zoom"><button class="cbtn" type="button" data-z="0.8" aria-label="Zoom out" title="Zoom out (-)">−</button><button class="cbtn" type="button" data-z="fit" title="Fit to window (F)">Fit</button><button class="cbtn" type="button" data-z="1.25" aria-label="Zoom in" title="Zoom in (+)">+</button></div>` : '<span class="zoomhint">tap a chart to enlarge</span>'}
         ${controls()}</div>
       <div class="pbar" aria-hidden="true"><i class="pfill"></i></div>
     </div>
@@ -166,24 +172,40 @@ function mount(l) {
     <div class="card step"><div class="step-top"><span id="stn"></span><span class="tag" id="tag"></span></div><h2 id="tt"></h2><div class="step-body" id="bd"></div>
       <div class="navrow"><button class="btn" id="bk">${ic('back')} Back</button><button class="btn primary" id="nx"></button></div>
       <div class="hint"><span><kbd>←</kbd><kbd>→</kbd> step</span><span><kbd>Space</kbd> play / pause</span><span><kbd>R</kbd> replay step</span></div></div>
-    <div class="card learn"><h3>Knowledge Check</h3><ul id="learn">${l.learn.map((x) => `<li><i></i>${x.t}</li>`).join('')}</ul></div>
+    ${sql ? '<div class="card sqlcard" id="sql"></div>' : ''}
+    ${learn}
   </aside>`;
   document.title = TAB_TITLE;
-  $('#bk').onclick = () => go(step - 1); $('#nx').onclick = next;
+  $('#bk').onclick = back; $('#nx').onclick = next;
   $('#dots').onclick = (e) => { const b = e.target.closest('.dot'); if (b) go(+b.dataset.i); };
+  if (sql) {
+    $('#phases').onclick = (e) => { const b = e.target.closest('button'); if (b) go(step, +b.dataset.v); };
+    zoomer = makeZoom($('#canvas'), $('#board'));
+    $('.zoombar').onclick = (e) => { const z = e.target.closest('button')?.dataset.z; if (z) z === 'fit' ? zoomer.fit() : zoomer.zoom(+z); };
+    new ResizeObserver(() => L === l && drawWires($('#board'), L.steps[step].views[view])).observe($('#board'));
+  }
   stopPlay(); updatePlayUI();
   document.querySelectorAll('.c-play').forEach((x) => { x.onclick = togglePlay; });
   document.querySelectorAll('.c-stp').forEach((x) => { x.onclick = () => next(false); });
-  document.querySelectorAll('.c-prev').forEach((x) => { x.onclick = () => go(step - 1); });
+  document.querySelectorAll('.c-prev').forEach((x) => { x.onclick = back; });
   document.querySelectorAll('.c-rst').forEach((x) => { x.onclick = () => { stopPlay(); go(0); replay(); }; });
   document.querySelectorAll('.c-spd').forEach((x) => { x.onclick = (e) => { e.stopPropagation(); const menu = x.parentNode.querySelector('.c-spm'), open = menu.hidden; closeSpeed(); menu.hidden = !open; x.setAttribute('aria-expanded', open);
     if (open) { menu.classList.remove('down'); const hb = $('.topbar').getBoundingClientRect().bottom; if (menu.getBoundingClientRect().top < hb + 8) menu.classList.add('down'); } }; }); // menu opens upward; flips below the button when the header is in the way
   document.querySelectorAll('.c-spm').forEach((menu) => { menu.onclick = (e) => { const b = e.target.closest('[data-speed]'); if (!b) return; speed = +b.dataset.speed; document.querySelectorAll('.c-spl').forEach((s) => { s.textContent = `${speed}×`; }); document.querySelectorAll('.c-spm [data-speed]').forEach((x) => x.setAttribute('aria-checked', +x.dataset.speed === speed)); closeSpeed(); if (playing) schedule(); }; });
 }
 
-function apply() {
-  if (L.sandbox) return;
-  const st = L.steps[step], svg = $('#scene');
+const views = (i = step) => L.steps[i].views?.length || 1;
+const now = () => L.steps[step].views?.[view] || L.steps[step];   // the text on screen: a view of the step, or the step itself
+function paintBoard(v) {
+  $('#sql').innerHTML = codeHTML(v);
+  const all = L.steps[step].views, tabs = $('#phases'), key = `${L.id}/${step}`;
+  tabs.hidden = all.length === 1;
+  if (tabs.dataset.key !== key) { tabs.dataset.key = key; tabs.innerHTML = all.map((x, i) => `<button type="button" data-v="${i}"><i class="${x.report.tone}"></i>${viewName(x, i)}</button>`).join(''); }   // rebuilt per step only, so a clicked tab keeps focus
+  tabs.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === view));
+  $('#board').innerHTML = boardHTML(v); zoomer.fit(); drawWires($('#board'), v);
+}
+function paintScene(st) {
+  const svg = $('#scene');
   svg.dataset.state = st.state || '';
   vars.forEach((k) => svg.style.removeProperty(k)); vars = [];
   for (const [k, v] of Object.entries(st.vars || {})) { svg.style.setProperty(k, v); vars.push(k); }
@@ -194,6 +216,11 @@ function apply() {
     else if (id.endsWith(':l')) el.classList.toggle('dim', !(st.focus ? st.focus.includes(id.slice(0, -2)) : +el.dataset.from === step)); // labels: only for what this step talks about
     else el.classList.toggle('dim', !hidden && !!st.focus && !el.dataset.always && !st.focus.includes(id));
   });
+}
+function apply() {
+  if (L.sandbox) return;
+  const st = L.steps[step], tx = now();
+  if (st.views) paintBoard(tx); else paintScene(st);
   // stats accumulate: each shows the latest value set at or before this step
   L.stats.forEach((x) => {
     let v = null; for (let j = 0; j <= step; j++) if (L.steps[j].stats?.[x.id] != null) v = L.steps[j].stats[x.id];
@@ -201,20 +228,20 @@ function apply() {
     el.classList.toggle('set', v != null);
     if (b.textContent !== (v ?? '—')) { b.textContent = v ?? '—'; el.classList.remove('pulse'); void el.offsetWidth; if (v != null) el.classList.add('pulse'); }
   });
-  $('#stn').textContent = `STEP ${pad(step + 1)} / ${pad(L.steps.length)}`;
+  $('#stn').textContent = `STEP ${pad(step + 1)} / ${pad(L.steps.length)}${views() > 1 ? ` · ${viewName(tx, view)}` : ''}`;
   $('#tag').textContent = st.tag; $('#tag').className = `tag ${st.tag}`;
-  $('#tt').textContent = st.title;
-  const c = st.callout;
-  $('#bd').innerHTML = st.body.map((p) => `<p>${md(p)}</p>`).join('') + (c ? `<div class="callout ${c.k}"><small>${{ key: 'Key idea', know: 'Good to know', warn: 'Watch out' }[c.k]}</small>${md(c.t)}</div>` : '');
-  $('#bd').scrollTop = 0;
-  const last = step === L.steps.length - 1, nxt = nextLesson();
-  $('#bk').disabled = step === 0;
+  $('#tt').textContent = tx.title;
+  const c = tx.callout;
+  $('#bd').innerHTML = tx.body.map((p) => `<p>${md(p)}</p>`).join('') + (c ? `<div class="callout ${c.k}"><small>${{ key: 'Key idea', know: 'Good to know', warn: 'Watch out' }[c.k]}</small>${md(c.t)}</div>` : '');
+  $('#bd').scrollTop = 0; $('.side').scrollTop = 0;
+  const more = view < views() - 1, last = !more && step === L.steps.length - 1, nxt = nextLesson();
+  $('#bk').disabled = step === 0 && view === 0;
   $('#nx').disabled = last && !nxt;
-  $('#nx').innerHTML = last ? (nxt ? `Next lesson: ${nxt.title.length > 24 ? nxt.title.slice(0, 23).trimEnd() + '…' : nxt.title} <span>→</span>` : 'You made it <span>✓</span>') : `Next: ${L.steps[step + 1].short} <span>→</span>`;
+  $('#nx').innerHTML = more ? `Next: ${viewName(st.views[view + 1], view + 1)} <span>→</span>` : last ? (nxt ? `Next lesson: ${nxt.title.length > 24 ? nxt.title.slice(0, 23).trimEnd() + '…' : nxt.title} <span>→</span>` : 'You made it <span>✓</span>') : `Next: ${L.steps[step + 1].short} <span>→</span>`;
   $('#sc').textContent = `${pad(step + 1)} of ${pad(L.steps.length)}`;
   document.querySelectorAll('.dot').forEach((d, i) => { d.classList.toggle('done', i < step); d.classList.toggle('cur', i === step); });
   document.querySelectorAll('#learn li').forEach((li, i) => li.classList.toggle('got', step >= L.learn[i].at));
-  declutter();
+  if (!st.views) declutter();
   if (playing) schedule(); else setBar(0);
   if (last && !done.has(L.id)) { done.add(L.id); store.set('fuel-done', [...done]); drawNav(); }
 }
@@ -233,8 +260,9 @@ function declutter() {
 }
 // The next lesson follows the menu filter, so Core readers are not sent into Work lessons.
 function nextLesson() { const pool = LESSONS.filter((x) => showIn(x) || x === L); return pool[pool.indexOf(L) + 1]; }
-function go(i) { i = Math.max(0, Math.min(L.steps.length - 1, i)); location.hash = `#/${L.id}/${i + 1}`; }
-function next(cross = true) { if (step < L.steps.length - 1) go(step + 1); else if (cross) { const n = nextLesson(); if (n) location.hash = `#/${n.id}/1`; } }
+function go(i, v = 0) { i = Math.max(0, Math.min(L.steps.length - 1, i)); location.hash = `#/${L.id}/${i + 1}${v ? `/${v + 1}` : ''}`; }
+function back() { if (view) go(step, view - 1); else if (step) go(step - 1, views(step - 1) - 1); }
+function next(cross = true) { if (view < views() - 1) go(step, view + 1); else if (step < L.steps.length - 1) go(step + 1); else if (cross) { const n = nextLesson(); if (n) location.hash = `#/${n.id}/1`; } }
 // ---------- playback: Play runs steps 1…n on a timer sized to the step's text ----------
 const DWELL = (st) => 3500 + (st.body.join('').length + (st.callout?.t.length || 0)) * 9;   // ms at 1×
 function setBar(ms) { document.querySelectorAll('.pfill').forEach((f) => { f.style.transition = 'none'; f.style.width = '0'; if (ms) { void f.offsetWidth; f.style.transition = `width ${ms}ms linear`; f.style.width = '100%'; } }); }
@@ -243,15 +271,16 @@ function closeSpeed() { document.querySelectorAll('.c-spm').forEach((x) => { x.h
 function stopPlay() { playing = false; clearTimeout(timer); setBar(0); updatePlayUI(); }
 function schedule() {
   clearTimeout(timer); if (!playing || !L || L.sandbox) return;
-  const d = DWELL(L.steps[step]) / speed; setBar(d);
-  timer = setTimeout(() => { if (step < L.steps.length - 1) go(step + 1); else stopPlay(); }, d);
+  const d = DWELL(now()) / speed; setBar(d);
+  timer = setTimeout(() => { if (step < L.steps.length - 1 || view < views() - 1) next(false); else stopPlay(); }, d);
 }
 function togglePlay() {
   if (playing) return stopPlay();
   playing = true; updatePlayUI();
-  if (step === L.steps.length - 1) go(0); else schedule();                  // finished lesson: Play restarts from step 1
+  if (step === L.steps.length - 1 && view === views() - 1) go(0); else schedule();                  // finished lesson: Play restarts from step 1
 }
 function replay() {
+  if (L.steps[step].views) return paintBoard(now());
   const svg = $('#scene');
   svg.querySelectorAll('.el').forEach((el) => { if (+el.dataset.from === step || el.classList.contains('on')) { el.classList.add('hide'); el.classList.remove('on'); } });
   void svg.getBoundingClientRect(); requestAnimationFrame(apply);
@@ -259,18 +288,22 @@ function replay() {
 function togglePause() { paused = !paused; $('#scene').classList.toggle('paused', paused); $('#pause').innerHTML = ic(paused ? 'play' : 'pause'); }
 
 function route() {
-  const m = location.hash.match(/^#\/([a-z0-9]+)\/(\d+)/);
+  const m = location.hash.match(/^#\/([a-z0-9]+)(?:\/(\d+))?(?:\/(\d+))?/);   // #/lesson, #/lesson/step or #/lesson/step/view
   const l = (m && LESSONS.find((x) => x.id === m[1])) || L || LESSONS.find((x) => x.id === LANDING) || LESSONS[0];
-  if (l !== L) { mount(l); paused = false; }
-  step = l.sandbox ? 0 : Math.max(0, Math.min(l.steps.length - 1, m ? parseInt(m[2], 10) - 1 : 0));
+  const fresh = l !== L;
+  if (fresh) { mount(l); paused = false; }
+  step = l.sandbox ? 0 : Math.max(0, Math.min(l.steps.length - 1, m?.[2] ? parseInt(m[2], 10) - 1 : 0));
+  view = l.sandbox ? 0 : Math.max(0, Math.min(views() - 1, m?.[3] ? parseInt(m[3], 10) - 1 : 0));
   apply();
+  if (!fresh && L.steps?.[step].views && matchMedia('(max-width:860px)').matches) $('.step').scrollIntoView();   // phones: back up to the new explanation
 }
 window.addEventListener('hashchange', route);
 document.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); return; }
   if (e.key === 'Escape') return closeAll();
   if (e.target.tagName === 'INPUT' || L.sandbox) return;
-  if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') go(step - 1);
+  if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') back();
+  else if (now().tables && '+=-f'.includes(e.key.toLowerCase()) && !e.metaKey && !e.ctrlKey) { if (e.key.toLowerCase() === 'f') zoomer.fit(); else zoomer.zoom(e.key === '-' ? 0.8 : 1.25); }
   else if (e.key.toLowerCase() === 'r') replay(); else if (e.key === ' ' && !e.target.closest('button, a')) { e.preventDefault(); togglePlay(); }
 });
 route();

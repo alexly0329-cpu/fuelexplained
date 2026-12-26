@@ -12,6 +12,9 @@ export const key = (...items) => `<div class="keys">${items.map(([tone, t]) => `
 export const tiles = (items) => `<div class="tiles">${items.map(([label, value, note, tone]) => `<div class="${tone || ''}"><small>${label}</small><b>${value}</b><span>${note}</span></div>`).join('')}</div>`;
 export const panels = (...items) => `<div class="panels">${items.map(([t, inner]) => `<section><h5>${t}</h5>${inner}</section>`).join('')}</div>`;
 
+// Boxes joined by arrows. rows: [heading, [[name, note, 'gap' for a dashed box]]].
+export const flow = (...rows) => `<div class="flow">${rows.map(([h, s]) => `<div><h5>${h}</h5><ol>${s.map(([b, t, c]) => `<li class="${c || ''}"><b>${b}</b><small>${t}</small></li>`).join('')}</ol></div>`).join('')}</div>`;
+
 const svg = (w, h, label, inner) => `<svg class="viz" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${attr(label)}">${inner}</svg>`;
 const text = (x, y, t, cls = '', anchor = 'middle') => `<text x="${r1(x)}" y="${r1(y)}" class="${cls}" text-anchor="${anchor}">${t}</text>`;
 function ticks(max) { const raw = max / 4, p = 10 ** Math.floor(Math.log10(raw)), s = [1, 2, 2.5, 5, 10].find((k) => k * p >= raw) * p, out = []; for (let v = 0; v < max + s * 0.999; v += s) out.push(v); return out; }
@@ -41,7 +44,7 @@ export function timeline({ w, h = 250, from, to, data, cuts = [], label, fmt = c
 
 // Horizontal bars. rows: [{ l, v, t: end label, tone, tip }]. Negative values run left from zero. band: [lo, hi, text] shades a tolerance range.
 export function hbars({ w, rows, label, lw = 150, rh = 28, max, ref, band }) {
-  if (w < 500) lw = Math.min(lw, 112);
+  if (w < 500) lw = Math.min(lw, 120);
   const T = ref || band ? 24 : 4, neg = Math.min(0, ...rows.map((r) => r.v), band?.[0] ?? 0), pos = max ?? Math.max(...rows.map((r) => r.v), ref?.v || 0, band?.[1] ?? 0), R = 62, NL = neg ? 62 : 0, x = (v) => lw + NL + (w - lw - NL - R) * ((v - neg) / (pos - neg || 1)), h = T + rows.length * rh + 4, bh = Math.min(18, rh - 8);
   return svg(w, h, label, (band ? `<rect class="band" x="${r1(x(band[0]))}" y="${T - 4}" width="${r1(x(band[1]) - x(band[0]))}" height="${h - T}"/>${text((x(band[0]) + x(band[1])) / 2, 14, band[2], 'note')}` : '')
     + rows.map((r, i) => { const y = T + i * rh, end = x(r.v), left = r.v < 0; return `<g data-tip="${attr(r.tip || `${r.l}: ${r.t}`)}"><rect class="hit" x="0" y="${y}" width="${w}" height="${rh}"/>${text(lw - 10, y + rh / 2 + 4, r.l, 'lab', 'end')}${r.v ? `<path class="m ${r.tone || ''}" d="${across(x(0), y + (rh - bh) / 2, end - x(0), bh)}"/>` : ''}${text(ref && !left && end < x(ref.v) ? x(ref.v) + 7 : end + (left ? -7 : 7), y + rh / 2 + 4, r.t, 'val', left ? 'end' : 'start')}</g>`; }).join('')

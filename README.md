@@ -27,10 +27,10 @@ On a computer the lesson fits one screen. The board can be zoomed (scroll, pinch
 
 ## Report page lessons
 
-Two Work lessons, Reading the Monthly Series and From Columbus Diesel to a Seller's Desk, show finished report pages on the same zoomable board, 26 views in total. Each page has a title that states the finding, a chart, a source line and the SQL behind the chart. Pointing at a mark shows its details, and "Show the numbers" opens the result as a table.
+All six Work lessons show finished report pages on the same zoomable board, 56 views in total. Each page has a title that states the finding, a chart, table or flow, and a source line. Pages built from a query also show the SQL. Five of the 56 views, all in Three Files, One Chain, are SQL boards, because that lesson is about joins. Pointing at a mark shows its details, and "Show the numbers" opens the result as a table.
 
-- `js/report.js` draws the charts, and `js/lessons/dmorders.js` holds the 348 public orders they use. A view uses a report page when it carries `page`.
-- The charts are computed from those orders when the page loads. The headlines and body text are written by hand, so review them if the snapshot changes.
+- `js/report.js` draws the charts, `js/lessons/dmorders.js` holds the 348 public orders they use, and `js/lessons/dmpolines.js` holds the 976 order lines. A view uses a report page when it carries `page`.
+- The charts are computed from those rows when the page loads. The headlines and body text are written by hand, so review them if the snapshot changes.
 - The loading tickets and prices in the Seller's Desk lesson are invented and labelled on the page.
 
 ## Two tracks
@@ -38,7 +38,7 @@ Two Work lessons, Reading the Monthly Series and From Columbus Diesel to a Selle
 - **Core** (groups 01 to 05, 21 lessons): general concepts such as crude in and products out, crack spreads, terminals, pricing, hedging, order-to-cash and SQL/DAX drills. They stand on their own.
 - **Work** (group 06, 6 lessons): case studies built on my own Columbus Diesel Order Monitor. Every one carries a WORK badge. The menu has an All / Core / Work switch, and it opens on Core.
 
-The Work lessons describe an independent portfolio project built on public City Auditor records. It is not affiliated with the City of Columbus, any fuel supplier or any employer. Its numbers are a dated snapshot (Nov 5, 2026). The invoice-lag figures were computed for the lesson from that snapshot and are not published on the Monitor. The "From Columbus Diesel to a Seller's Desk" lesson contains proposals, not facts about any company.
+The Work lessons describe an independent portfolio project built on public City Auditor records. It is not affiliated with the City of Columbus, any fuel supplier or any employer. Its numbers are a dated snapshot (Nov 5, 2026). The invoice-lag figures, the tax-rounding check and the threshold test were computed for the lessons from that snapshot and are not published on the Monitor. The "From Columbus Diesel to a Seller's Desk" lesson contains proposals, not facts about any company.
 
 Dollar amounts in the Core lessons are labelled as illustrative or invented unless a source is named. The tax-per-gallon medians in the Work lesson on PO lines were computed for the lesson from the same snapshot.
 

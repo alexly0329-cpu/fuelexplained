@@ -6,10 +6,13 @@ import { DatabaseSync } from 'node:sqlite';
 import { boardHTML, codeHTML, joinPairs, viewName, viewSql } from '../js/board.js';
 
 const dir = new URL('../js/lessons/', import.meta.url), sorted = (rows) => rows.map((r) => JSON.stringify(r)).sort();
-let n = 0; const bad = [];
+let n = 0, queries = 0; const bad = [];
 function check(v, at) {
+  assert.ok(v.title && v.body.length && (v.page ? v.tone : v.report.big), 'text');
+  for (const w of v.page ? [878, 330] : [878]) assert.ok(!/undefined|NaN|Infinity/.test(boardHTML(v, w) + codeHTML(v)), 'board markup');
+  if (v.page && !v.main) return;   // a page without a query (a diagram) has no rows to check
   const db = new DatabaseSync(':memory:');
-  for (const t of v.tables) {
+  for (const t of v.data || v.tables) {
     assert.ok(t.rows.every((r) => r.length === t.cols.length), `${t.name}: row width`);
     const type = (c) => (t.rows.some((r) => typeof r[c] === 'string') ? 'TEXT' : 'NUMERIC');
     db.exec(`CREATE TABLE ${t.name} (${t.cols.map((c, k) => `${c} ${type(k)}`).join(', ')})`);
@@ -23,9 +26,8 @@ function check(v, at) {
   for (const t of v.temp || []) assert.deepEqual(sorted(run(`${v.with}SELECT ${t.cols.join(', ')} FROM ${t.name}`).rows), sorted(t.rows), `temporary table ${t.name}`);
   assert.ok((v.hl || []).every((l) => l <= viewSql(v).split('\n').length), 'highlighted line');
   assert.ok(viewSql(v).split('\n').every((l) => l.length <= 50), 'SQL line longer than 50 characters');
-  assert.ok(v.title && v.body.length && v.report.big, 'text');
-  assert.ok(!/undefined|NaN/.test(boardHTML(v) + codeHTML(v)), 'board markup');
-  joinPairs(v);
+  if (v.tables) joinPairs(v);
+  queries++;
 }
 for (const f of readdirSync(dir)) {
   const { default: lesson } = await import(new URL(f, dir));
@@ -37,4 +39,4 @@ for (const f of readdirSync(dir)) {
   }));
 }
 if (bad.length) { console.error(bad.join('\n\n')); process.exit(1); }
-console.log(`${n} queries match the rows shown on the page`);
+console.log(`${n} views checked; ${queries} queries match the rows shown on the page`);

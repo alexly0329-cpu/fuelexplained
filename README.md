@@ -23,7 +23,15 @@ On a computer the lesson fits one screen. The board can be zoomed (scroll, pinch
 
 - `js/board.js` and `css/board.css` draw the board, and `js/zoom.js` handles zoom and pan. A lesson uses the board when its steps carry `views`.
 - Links can point at a view: `#/breaks/3/2` is step 3, second view.
-- `node tests/lessons.test.mjs` (Node 24 or later) runs every query on SQLite and compares the rows with the ones on the page. Run it after editing a lesson. DAX and Python snippets are not run by the test.
+- `node tests/lessons.test.mjs` (Node 24 or later) runs every query in both kinds of lesson on SQLite and compares the rows with the ones on the page. Run it after editing a lesson. DAX and Python snippets are not run by the test.
+
+## Report page lessons
+
+Two Work lessons, Reading the Monthly Series and From Columbus Diesel to a Seller's Desk, show finished report pages on the same zoomable board, 26 views in total. Each page has a title that states the finding, a chart, a source line and the SQL behind the chart. Pointing at a mark shows its details, and "Show the numbers" opens the result as a table.
+
+- `js/report.js` draws the charts, and `js/lessons/dmorders.js` holds the 348 public orders they use. A view uses a report page when it carries `page`.
+- The charts are computed from those orders when the page loads. The headlines and body text are written by hand, so review them if the snapshot changes.
+- The loading tickets and prices in the Seller's Desk lesson are invented and labelled on the page.
 
 ## Two tracks
 

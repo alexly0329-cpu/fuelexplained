@@ -1,5 +1,6 @@
 import { makeScene, spriteHTML, ic } from './iso.js';
 import { boardHTML, codeHTML, drawWires, viewName } from './board.js';
+import { tips } from './report.js';
 import { makeZoom } from './zoom.js';
 import crude from './lessons/crude.js';
 import quality from './lessons/quality.js';
@@ -180,7 +181,7 @@ function mount(l) {
   $('#dots').onclick = (e) => { const b = e.target.closest('.dot'); if (b) go(+b.dataset.i); };
   if (sql) {
     $('#phases').onclick = (e) => { const b = e.target.closest('button'); if (b) go(step, +b.dataset.v); };
-    zoomer = makeZoom($('#canvas'), $('#board'));
+    zoomer = makeZoom($('#canvas'), $('#board')); tips($('#canvas'));
     $('.zoombar').onclick = (e) => { const z = e.target.closest('button')?.dataset.z; if (z) z === 'fit' ? zoomer.fit() : zoomer.zoom(+z); };
     new ResizeObserver(() => L === l && drawWires($('#board'), L.steps[step].views[view])).observe($('#board'));
   }
@@ -194,15 +195,17 @@ function mount(l) {
   document.querySelectorAll('.c-spm').forEach((menu) => { menu.onclick = (e) => { const b = e.target.closest('[data-speed]'); if (!b) return; speed = +b.dataset.speed; document.querySelectorAll('.c-spl').forEach((s) => { s.textContent = `${speed}×`; }); document.querySelectorAll('.c-spm [data-speed]').forEach((x) => x.setAttribute('aria-checked', +x.dataset.speed === speed)); closeSpeed(); if (playing) schedule(); }; });
 }
 
+const phone = matchMedia('(max-width:860px)');
+phone.addEventListener('change', () => { if (L?.steps?.[step].views) paintBoard(now()); });   // charts are drawn for their width
 const views = (i = step) => L.steps[i].views?.length || 1;
 const now = () => L.steps[step].views?.[view] || L.steps[step];   // the text on screen: a view of the step, or the step itself
 function paintBoard(v) {
-  $('#sql').innerHTML = codeHTML(v);
+  $('#sql').innerHTML = codeHTML(v); $('#sql').hidden = !$('#sql').innerHTML;
   const all = L.steps[step].views, tabs = $('#phases'), key = `${L.id}/${step}`;
   tabs.hidden = all.length === 1;
-  if (tabs.dataset.key !== key) { tabs.dataset.key = key; tabs.innerHTML = all.map((x, i) => `<button type="button" data-v="${i}"><i class="${x.report.tone}"></i>${viewName(x, i)}</button>`).join(''); }   // rebuilt per step only, so a clicked tab keeps focus
+  if (tabs.dataset.key !== key) { tabs.dataset.key = key; tabs.innerHTML = all.map((x, i) => `<button type="button" data-v="${i}"><i class="${x.tone || x.report.tone}"></i>${viewName(x, i)}</button>`).join(''); }   // rebuilt per step only, so a clicked tab keeps focus
   tabs.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === view));
-  $('#board').innerHTML = boardHTML(v); zoomer.fit(); drawWires($('#board'), v);
+  $('#board').innerHTML = boardHTML(v, phone.matches ? $('#canvas').clientWidth - 48 : 878); zoomer.fit(); drawWires($('#board'), v);
 }
 function paintScene(st) {
   const svg = $('#scene');
@@ -303,7 +306,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') return closeAll();
   if (e.target.tagName === 'INPUT' || L.sandbox) return;
   if (e.key === 'ArrowRight') next(); else if (e.key === 'ArrowLeft') back();
-  else if (now().tables && '+=-f'.includes(e.key.toLowerCase()) && !e.metaKey && !e.ctrlKey) { if (e.key.toLowerCase() === 'f') zoomer.fit(); else zoomer.zoom(e.key === '-' ? 0.8 : 1.25); }
+  else if (L.steps[step].views && '+=-f'.includes(e.key.toLowerCase()) && !e.metaKey && !e.ctrlKey) { if (e.key.toLowerCase() === 'f') zoomer.fit(); else zoomer.zoom(e.key === '-' ? 0.8 : 1.25); }
   else if (e.key.toLowerCase() === 'r') replay(); else if (e.key === ' ' && !e.target.closest('button, a')) { e.preventDefault(); togglePlay(); }
 });
 route();

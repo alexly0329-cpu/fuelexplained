@@ -24,7 +24,8 @@ function cell(x, dec) {
   return esc(x).replace(/ $/, '<span class="sp" title="trailing space">␣</span>');
 }
 
-export function boardHTML(v) {
+export function boardHTML(v, w = 878) {
+  if (v.page) return v.page(w);   // a report page (js/report.js) in place of tables
   const pairs = joinPairs(v), j = v.join, groups = new Map(); let keys = 0;
   // Rows joined to the same left key share a chip colour, so matches stay readable on phones, where the lines are hidden.
   if (j) pairs.forEach(([a, b]) => {
@@ -52,7 +53,7 @@ export function boardHTML(v) {
 
 // Join lines, drawn from the right edge of a row to the left edge of its match. Skipped when the tables are stacked (phones).
 export function drawWires(el, v) {
-  const svg = el.querySelector('.wires'); if (!svg) return;
+  const svg = el.querySelector('.wires'); if (!svg || !v.join) return;
   const box = el.getBoundingClientRect(), k = box.width / el.offsetWidth || 1;   // k undoes the zoom, so lines are stored in board units
   const at = (n, i) => { const r = el.querySelector(`[data-r="${n}:${i}"]`).getBoundingClientRect(); return { left: (r.left - box.left) / k, right: (r.right - box.left) / k, y: (r.top + r.height / 2 - box.top) / k, width: r.width / k }; };
   svg.innerHTML = joinPairs(v).map(([a, b], n) => {
@@ -71,5 +72,8 @@ export function sqlHTML(v) {
 // The SQL card. A view can add `alt: { name, code }` to show the same idea in DAX or Python above the SQL.
 export function codeHTML(v) {
   const alt = v.alt ? `<h3>${v.alt.name}</h3><pre tabindex="0" aria-label="${v.alt.name} code"><code class="src">${v.alt.code.split('\n').map((l) => `<span class="ln">${esc(l)}</span>`).join('')}</code></pre>` : '';
-  return `${alt}<h3>${v.alt ? 'Same thing in SQL' : 'SQL'} <span>key lines highlighted</span></h3><pre tabindex="0" aria-label="SQL query"><code class="src">${sqlHTML(v)}</code></pre>`;
+  if (!v.main) return alt;
+  const cells = (row, tag) => `<tr>${row.map((x) => `<${tag}>${x === null ? 'NULL' : esc(x)}</${tag}>`).join('')}</tr>`;
+  const numbers = v.page ? `<details class="nums"><summary>Show the numbers (${v.result.rows.length} row${v.result.rows.length === 1 ? '' : 's'})</summary><div><table><thead>${cells(v.result.cols, 'th')}</thead><tbody>${v.result.rows.map((row) => cells(row, 'td')).join('')}</tbody></table></div></details>` : '';
+  return `${alt}<h3>${v.alt ? 'Same thing in SQL' : v.page ? 'SQL behind the chart' : 'SQL'} <span>key lines highlighted</span></h3><pre tabindex="0" aria-label="SQL query"><code class="src">${sqlHTML(v)}</code></pre>${numbers}`;
 }

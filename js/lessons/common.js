@@ -1,4 +1,4 @@
-// Helpers shared by the "grid" lessons (the source lessons keep their own small copies).
+// Helpers shared by the "grid" lessons.
 import { P } from '../iso.js';
 
 export const q = (p) => P(...p).map((n) => n.toFixed(1)).join(',');

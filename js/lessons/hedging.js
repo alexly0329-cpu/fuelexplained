@@ -1,76 +1,111 @@
-import { list, table } from './cards.js';
+import { LEGEND, art, bridge, columns, flow, gantt, grid, hbars, key, lines, num, panels, pin, sheet, split } from '../report.js';
 
-// Core. Contract terms, contract types, exchanges vs OTC, clearing, margin, positions, mark-to-market and manipulation follow FERC's 2024 Energy Primer (ch. 5 and 6).
-// Hedging vs speculation and basis risk follow the "Hedging, Risk, and Bad Behavior" session of the GDS Electricity Markets Bootcamp agenda, applied to diesel.
-// The NYMEX ULSD contract size (42,000 gallons) is CME's. Every price in the hedge example is ILLUSTRATIVE.
-const SIZE = 42000;
-const MAR = { fut: 2.40, rack: 2.45 }, JUN = { fut: 2.70, rack: 2.81 }, SALE = 2.55;
-const r2 = (v) => Math.round(v * 100) / 100;
-const usd = (v) => `${v < 0 ? '-' : ''}$${Math.abs(Math.round(v)).toLocaleString('en-US')}`;
-const sgn = (v) => `${v < 0 ? '-' : '+'}$${Math.abs(v).toFixed(2)}`;
-const planned = (SALE - MAR.rack) * SIZE;            // 4,200
-const physical = (SALE - JUN.rack) * SIZE;           // -10,920
-const futGain = (JUN.fut - MAR.fut) * SIZE;          // 12,600
-const net = physical + futGain;                      // 1,680
-const basisMar = r2(MAR.rack - MAR.fut), basisJun = r2(JUN.rack - JUN.fut), basisChg = r2(basisJun - basisMar);
+// Core. Every fuel price is INVENTED. tests/lessons.test.mjs runs every query.
+const SIZE = 42000, r2 = (v) => +v.toFixed(2), half = (w) => (w > 500 ? (w - 28) / 2 : w), c2 = (v) => `$${v.toFixed(2)}`;
+const usd = (v) => `${v < 0 ? '−' : ''}$${num(Math.abs(Math.round(v)))}`, sgn = (v) => `${v < 0 ? '−' : '+'}$${Math.abs(v).toFixed(2)}`;
+const SALE = 2.55, PX = [['Mar', 2.4, 2.45], ['Apr', 2.52, 2.58], ['May', 2.61, 2.66], ['Jun', 2.7, 2.81]], A = PX[0], Z = PX.at(-1);
+const planned = (SALE - A[2]) * SIZE, physical = (SALE - Z[2]) * SIZE, gain = (Z[1] - A[1]) * SIZE, net = physical + gain, basis = PX.map(([m, f, r]) => [m, f, r, r2(r - f)]), lost = (basis.at(-1)[3] - basis[0][3]) * SIZE;
+
+const COVER = [0, 50, 60, 70, 80, 100].map((p) => { const c = r2(7.45 - (p / 100) * 1.3 + 1e-9); return [p, c, r2(6.5 - c)]; });
+const FIX = 2.5, IDX = [['Jan', 2.42], ['Feb', 2.47], ['Mar', 2.55], ['Apr', 2.63], ['May', 2.58], ['Jun', 2.49]], SW = IDX.map(([m, p]) => [m, p, Math.round((p - FIX) * SIZE)]);
+const MK = [2.4, 2.37, 2.34, 2.36, 2.41, 2.45, 2.43]; let run = 0;
+const mtm = MK.map((p, i) => { const d = i ? Math.round((p - MK[i - 1]) * SIZE) : null; run += d || 0; return [i, p, d, i ? run : null]; }).slice(1);
+const TK = [[301, 'ULSD', 'Toledo', 84000, 'fixed', 2.55], [302, 'ULSD', 'Columbus', 42000, 'index', null], [303, 'RBOB', null, 63000, 'fixed', 2.18], [304, 'ULSD', 'Dayton', 42000, 'fixed', null]];
+
+const ticket = art(330, 'A deal ticket with five numbered parts', `<rect class="sky" width="440" height="330" rx="6"/><path class="edge" d="M84,18H356V312H84z" style="fill:var(--card)"/><path d="M84,18H356V58H84z" fill="var(--c1)"/><text x="102" y="44" class="on">Fuel sale 301</text>
+  ${[['Product', 'ULSD, summer grade'], ['Location', 'Toledo rack'], ['Dates', 'trade, delivery, settle'], ['Quantity', '84,000 gallons'], ['Price', 'fixed, $2.55 a gallon']].map(([a, b], i) => `<text x="102" y="${88 + i * 46}" class="ax">${a}</text><text x="102" y="${106 + i * 46}" class="lab">${b}</text>${i ? `<path class="grid" d="M102,${70 + i * 46}H338"/>` : ''}${pin(320, 94 + i * 46, i + 1)}`).join('')}`);
+
+const X = Array.from({ length: 21 }, (_, i) => r2(2 + i * 0.05)), pay = (w, title, f, tip, tags) => [title, lines({ w: half(w), h: 188, x: [2, 3], xt: [2, 2.25, 2.5, 2.75, 3].map((v) => [v, c2(v)]), y: [1.9, 3.05, [2, 2.5, 3]], fmt: c2, label: title, series: [{ pts: X.map((p) => [p, r2(f(p))]) }, { pts: X.map((p) => [p, p]), tone: 'g' }], tags, tip: (p) => `Market ${c2(p)}: ${tip} ${c2(f(p))}` })];
 
 export default {
-  id: 'hedging', group: 'moving', title: 'Contracts, Hedging and Risk', icon: 'scale', time: 14, level: 'Intermediate',
-  tagline: 'What every fuel contract specifies, the four contract types, how a marketer hedges a fixed-price sale, the basis risk left over, and why trade data is a compliance matter.',
-  stats: [
-    { id: 'qty', label: 'One ULSD contract', icon: 'droplet' }, { id: 'gain', label: 'Futures gain (illustr.)', icon: 'chart' },
-    { id: 'net', label: 'Net margin (illustr.)', icon: 'receipt' }, { id: 'basis', label: 'Basis change', icon: 'pin' },
-  ],
-  legend: [['#7c63d0', 'paper (financial)'], ['#c2793a', 'diesel (physical)'], ['#2a9d8f', 'customer contract']],
-  learn: [
-    { t: 'The five things every contract specifies', at: 0 }, { t: 'Forwards, swaps, futures and options', at: 1 },
-    { t: 'Exchange, clearing and margin versus OTC', at: 2 }, { t: 'How a futures hedge protects a fixed-price sale', at: 3 },
-    { t: 'What basis risk is and how to report it', at: 4 }, { t: 'Long, short, mark-to-market and rolling', at: 5 },
-    { t: 'Which trading practices break the rules', at: 6 },
-  ],
-  build(s) {
-    s.floor(10, 10, 'cream');
-    s.box('mkt', 3.6, 3.6, 0, 2.0, 2.0, 1.2, 'white', { label: { t: 'marketer', icon: 'file' } });
-    s.box('cust', 7.4, 6.6, 0, 1.8, 1.4, 0.9, 'green', { label: { t: 'fleet customer', icon: 'truck' } });
-    s.box('rack', 7.6, 1.2, 0, 1.6, 1.6, 1.0, 'orange', { from: 3, label: { t: 'Ohio rack', icon: 'gauge' } });
-    s.box('exch', 0.6, 1.0, 0, 1.8, 1.8, 1.4, 'violet', { from: 1, label: { t: 'exchange + clearing', icon: 'scale' } });
-    s.box('otc', 0.8, 6.8, 0, 1.6, 1.4, 0.8, 'cream', { from: 2, label: { t: 'OTC counterparty', icon: 'link' } });
-    s.flow('f-sale', [[5.6, 5.0, 0.05], [7.4, 7.0, 0.05]], 'invoice', { from: 0 });
-    s.flow('f-fut', [[3.6, 3.8, 0.05], [2.4, 2.2, 0.05]], 'data', { from: 1 });
-    s.flow('f-otc', [[3.8, 5.6, 0.05], [2.4, 7.2, 0.05]], 'data', { from: 2, until: 2 });
-    s.flow('f-rack', [[7.6, 2.4, 0.05], [5.6, 4.0, 0.05]], 'diesel', { pipe: true, from: 3 });
-    s.card('fields', 'WHAT A CONTRACT SPECIFIES (FERC)', table(['field', 'example'], [['product', 'ULSD'], ['location', 'Ohio terminal'], ['timeframe', 'trade / delivery / settle'], ['quantity', '42,000 gal'], ['price', 'fixed $2.55, or index + adder']], { cols: [12, 92], y0: 34, rowH: 20, W: 292 }), { w: 300, h: 150, from: 0, until: 0 });
-    s.card('types', 'FOUR CONTRACT TYPES', table(['type', 'settles by', 'trades'], [['physical forward', 'delivery', 'OTC'], ['swap', 'cash', 'OTC/cleared'], ['futures', 'delivery/cash', 'exchange'], ['option', 'right only', 'both']], { cols: [12, 120, 214], y0: 34, rowH: 22, W: 292 }), { w: 300, h: 140, from: 1, until: 1 });
-    s.card('venue', 'EXCHANGE vs OTC', table(['', 'exchange', 'OTC'], [['terms', 'standard', 'tailored'], ['counterparty', 'clearinghouse', 'known company'], ['collateral', 'margin', 'credit terms'], ['price', 'public', 'private']], { cols: [12, 110, 210], y0: 34, rowH: 22, W: 292 }), { w: 300, h: 140, from: 2, until: 2 });
-    s.card('hedge', 'HEDGED SALE · ILLUSTRATIVE', table(['line', '$/gal', 'total'], [
-      ['planned margin', sgn(SALE - MAR.rack), usd(planned)], ['physical in June', sgn(SALE - JUN.rack), usd(physical)],
-      ['futures gain', sgn(JUN.fut - MAR.fut), usd(futGain)], ['net result', sgn(r2((SALE - JUN.rack) + (JUN.fut - MAR.fut))), usd(net)],
-    ], { cols: [12, 140, 210], y0: 34, rowH: 22, hl: 3, W: 292 }), { w: 300, h: 140, from: 3, until: 3 });
-    s.card('basis', 'BASIS = LOCAL - FUTURES · ILLUSTR.', table(['month', 'futures', 'Ohio rack', 'basis'], [
-      ['March', `$${MAR.fut.toFixed(2)}`, `$${MAR.rack.toFixed(2)}`, sgn(basisMar)], ['June', `$${JUN.fut.toFixed(2)}`, `$${JUN.rack.toFixed(2)}`, sgn(basisJun)],
-      ['change', sgn(r2(JUN.fut - MAR.fut)), sgn(r2(JUN.rack - MAR.rack)), sgn(basisChg)],
-    ], { cols: [12, 90, 160, 236], y0: 34, rowH: 22, hl: 2, W: 292 }), { w: 300, h: 120, from: 4, until: 4 });
-    s.card('pos', 'POSITION TERMS', list([['Long', 'gains when price rises'], ['Short', 'gains when price falls'], ['Mark-to-market', 'revalued daily at settlement'], ['Open interest', 'contracts not yet closed'], ['Roll', 'close this month, open next']], { gap: 28 }), { w: 300, h: 176, from: 5, until: 5 });
-    s.card('rules', 'WHAT BREAKS THE RULES (FERC)', list([['Wash trades', 'offsetting, no real exchange'], ['False reporting', 'fake trades sent to an index'], ['Marking the close', 'trading to move a settlement'], ['Withholding', 'removing supply to lift price']], { gap: 32 }), { w: 300, h: 162, from: 6, until: 6 });
-  },
+  id: 'hedging', group: 'risk', title: 'Contracts and Hedging', icon: 'scale', time: 24, level: 'Intermediate',
+  tagline: 'What every fuel contract specifies, how futures, swaps and options change the price you pay, what a hedge leaves uncovered, and why trade data is a compliance matter.',
+  stats: [], legend: LEGEND,
+  learn: [{ t: 'The five things every contract specifies', at: 0 }, { t: 'Forwards, futures, swaps and options', at: 1 }, { t: 'Long and short hedges', at: 2 }, { t: 'How a futures hedge protects a sale', at: 3 }, { t: 'How much you need to cover', at: 4 }, { t: 'Payoffs of swaps, options and collars', at: 5 }, { t: 'What basis risk is', at: 6 }, { t: 'Margin, mark-to-market and rolling', at: 7 }, { t: 'Which trading practices break the rules', at: 8 }],
   steps: [
-    { short: 'Contract terms', tag: 'DATA', title: 'Every contract answers five questions', focus: ['mkt', 'cust', 'fields'], flows: ['f-sale'],
-      body: ['FERC’s Energy Primer lists what every physical or financial contract specifies: the product, the location, the timeframe (trade date, delivery dates and settlement date), the quantity and the price.', 'A price is either fixed, known when the deal is signed, or floating, set later from an index. The “index plus adder” contract in the previous lesson is a floating price. Each item is a column in a trade record, and the three dates are the same trap as in the Star Schema lesson: say which one a report uses.'] },
-    { short: 'Four types', tag: 'CONCEPT', title: 'Forwards, swaps, futures and options', focus: ['mkt', 'exch', 'types'], flows: ['f-fut'],
-      body: ['A physical forward is a deal to deliver product at a future date for an agreed price. A financial forward, or swap, settles in cash on the price difference instead of delivering product. A futures contract is a standardized forward traded on an exchange such as NYMEX: every contract has the same quantity, quality, location and delivery month, so contracts are interchangeable and usually more liquid.', 'An option gives the right, but not the obligation, to buy (a call) or sell (a put) at a set strike price. The buyer pays a premium for that right. In FERC’s example, a fuel buyer uses a call to cap what it pays, and a producer uses a put to protect a floor.'] },
-    { short: 'Exchange vs OTC', tag: 'CONCEPT', title: 'On an exchange or over the counter', focus: ['exch', 'otc', 'venue'], flows: ['f-fut', 'f-otc'],
-      body: ['On an exchange, orders are matched anonymously and a clearinghouse steps into the middle, becoming the counterparty to both sides; NYMEX and ICE clear trades on their platforms. Traders post margin, collateral worth a share of the contract’s value, so they do not pay the full amount up front.', 'Over-the-counter (OTC) deals are negotiated directly between two companies, by phone, chat or a broker. Terms can be tailored, the parties know each other, and each carries the other’s credit risk. Many start from a standard contract and are then modified.'] },
-    { short: 'The hedge', tag: 'NUMBERS', title: 'Hedging a fixed-price sale', focus: ['mkt', 'cust', 'exch', 'rack', 'hedge'], flows: ['f-sale', 'f-fut', 'f-rack'],
-      body: [`Illustration: in March a marketer agrees to sell a fleet ${SIZE.toLocaleString('en-US')} gallons of diesel in June at a fixed $${SALE.toFixed(2)}, when the Ohio rack is $${MAR.rack.toFixed(2)}, planning a margin of ${usd(planned)}. If the rack rises, that margin disappears. To hedge, the marketer buys (goes long) one June ULSD futures contract at $${MAR.fut.toFixed(2)}.`, `By June the futures are $${JUN.fut.toFixed(2)} and the rack is $${JUN.rack.toFixed(2)}. Buying at the rack and selling at $${SALE.toFixed(2)} loses ${usd(-physical)}; the futures gain ${usd(futGain)}; the net is ${usd(net)}. A speculator could buy the same contract with no sale behind it. As FERC describes it, the difference is the purpose, not the instrument.`],
-      callout: { k: 'know', t: 'All prices are invented. One NYMEX ULSD futures contract is 42,000 gallons (1,000 barrels), priced for delivery in New York Harbor.' },
-      stats: { qty: '42,000 gal', gain: usd(futGain), net: usd(net) } },
-    { short: 'Basis risk', tag: 'PROBLEM', title: 'Basis risk: the gap the hedge does not cover', focus: ['rack', 'exch', 'basis'], flows: ['f-rack', 'f-fut'],
-      body: [`Basis is the local price minus the futures price. Here it was ${sgn(basisMar)} in March and ${sgn(basisJun)} in June: the Ohio rack rose ${Math.round((JUN.rack - MAR.rack) * 100)} cents while the New York Harbor futures rose ${Math.round((JUN.fut - MAR.fut) * 100)}. The hedge covered ${Math.round((JUN.fut - MAR.fut) * 100)} cents; the ${Math.round(basisChg * 100)}-cent widening cost ${usd(basisChg * SIZE)}, which is why the net was ${usd(net)} and not the planned ${usd(planned)}.`, 'Basis moves with local supply: a refinery outage, a pipeline limit or a cold snap in PADD 2 can move the rack without moving the futures. Report a hedge’s result as a futures part plus a basis part, so the cause is visible.'],
-      callout: { k: 'key', t: 'A hedge swaps price risk for basis risk. The risk is smaller, but not zero.' }, stats: { basis: sgn(basisChg) } },
-    { short: 'Positions', tag: 'CONCEPT', title: 'Positions, mark-to-market and rolling', focus: ['exch', 'pos'], flows: ['f-fut'],
-      body: ['A long position gains when prices rise, a short position gains when they fall, and a flat position does neither. Mark-to-market revalues every open position at the day’s settlement price, so profit and loss move daily even when nothing trades. Open interest is the number of contracts still open; liquidity is whether you can trade size without moving the price.', 'Most traders roll or close futures before expiry instead of taking delivery: close the expiring month, open the next. In reports, keep realized results (closed trades) apart from unrealized ones (open positions marked to market), and date every mark.'] },
-    { short: 'The rules', tag: 'ROLE', title: 'Accurate trade data is a compliance duty', focus: ['mkt', 'rules'], flows: [],
-      body: ['FERC’s Energy Primer describes what regulators prosecute: wash trades, offsetting trades that change nothing but inflate volume; false reporting, sending fictitious trades to a price-index publisher to move an index; marking the close, trading near the close to push a settlement price, for example to lift mark-to-market values or avoid a margin call; and withholding supply. False reporting and wash trading have led to criminal prosecutions.', 'Price indexes are built partly from trades that companies report voluntarily, so trade data sent to a publisher must be complete and accurate, with no inconvenient trades filtered out. A trade that moves the price for a real purpose, such as a hedge, is not illegal by itself. FERC’s rule covers natural gas and power; futures fall under the CFTC and wholesale petroleum under the FTC.'],
-      callout: { k: 'warn', t: 'Never “clean” trade or price data by dropping rows without a written rule. In this context a quiet filter can look like false reporting.' } },
+    { short: 'Contract terms', tag: 'DATA', views: [
+      { name: 'The deal ticket', tone: 'warn', title: 'Every contract answers five questions',
+        body: ['Product, location, dates, quantity and price. A price is fixed when it is known at signing, and floating when an index sets it later.', 'Each answer is a column in a trade record. This check finds tickets that cannot be priced or delivered because one is missing.'],
+        callout: { k: 'key', t: 'An index deal with no price is correct until its index publishes. A fixed deal with no price is an error. The rule has to know the difference.' },
+        page: () => sheet('Two of four tickets have a hole in them', 'What a physical or financial contract specifies', split(ticket, [['Product', 'With its grade and season.'], ['Location', 'Where it is delivered or priced.'], ['Dates', 'Trade date, delivery dates, settlement date.'], ['Quantity', 'In one stated unit.'], ['Price', 'Fixed, or an index plus an adder.']]), 'Tickets are invented.'),
+        data: [{ name: 'tickets', cols: ['deal_id', 'product', 'place', 'gal', 'price_type', 'price'], rows: TK }],
+        main: "SELECT deal_id,\n  CASE WHEN place IS NULL\n    THEN 'no location'\n    ELSE 'fixed deal, no price'\n  END AS problem\nFROM tickets\nWHERE place IS NULL\n  OR (price_type = 'fixed' AND price IS NULL);", hl: [7, 8], result: { cols: ['deal_id', 'problem'], rows: [[303, 'no location'], [304, 'fixed deal, no price']] } },
+    ] },
+    { short: 'Four tools', tag: 'CONCEPT', views: [
+      { name: 'Side by side', tone: 'ok', title: 'Four contracts cover almost every hedge',
+        body: ['A forward is a private deal to deliver later at an agreed price. A futures contract is a forward with standard terms, traded on an exchange. A swap exchanges cash on the price difference and moves no fuel.', 'An option is different: the buyer pays a premium for a right and can let it expire.'],
+        page: () => sheet('Only the option lets the buyer walk away', 'The four hedging contracts', grid(['', 'Forward', 'Futures', 'Swap', 'Option'], [['Traded', 'privately', 'on an exchange', 'privately, often cleared', 'both'], ['Terms', ['tailored', 'yes'], 'standard', ['tailored', 'yes'], 'either'], ['Settles by', 'delivery', 'delivery or cash', 'cash', 'exercise or expiry'], ['Cost at the start', 'usually none', 'margin deposit', 'usually none', ['premium', 'no']], ['If the price moves your way', ['no benefit', 'no'], ['no benefit', 'no'], ['no benefit', 'no'], ['you keep it', 'yes']], ['Main weakness', 'the other side may default', 'may not match your fuel', 'the other side may default', 'costs money every time']]), '') },
+      { name: 'Exchange or OTC', tone: 'ok', title: 'The clearinghouse stands between the two sides',
+        body: ['On an exchange, orders are matched anonymously. A clearinghouse then becomes the buyer to every seller and the seller to every buyer, and collects margin from both.', 'Over the counter, two companies deal directly. They can match the hedge to the fuel, and each depends on the other to pay.'],
+        callout: { k: 'know', t: 'Clearing makes a default much less likely. It does not remove the risk completely, so be careful with any text that says an exchange has “no” default risk.' },
+        page: () => sheet('An exchange trades flexibility for safety', 'Who you depend on in each market', flow(['Exchange', [['Buyer', 'posts margin'], ['Clearinghouse', 'counterparty to both sides'], ['Seller', 'posts margin']]], ['Over the counter', [['Buyer', 'checks the seller’s credit'], ['Seller', 'checks the buyer’s credit'], ['No middle party', 'a default falls on the other side', 'gap']]]), '') },
+    ] },
+    { short: 'Long or short', tag: 'CONCEPT', views: [
+      { name: 'Which side', tone: 'ok', title: 'Buyers hedge long and sellers hedge short',
+        body: ['If you must buy fuel later, a rise hurts, so you buy futures now. That is a long hedge. If you own crude or fuel and must sell it later, a fall hurts, so you sell futures now. That is a short hedge.', 'In both cases the futures gain when the physical side loses.'],
+        callout: { k: 'warn', t: 'The purpose of a hedge is a predictable margin. Buying more contracts than you have fuel to cover turns the extra into speculation.' },
+        page: (w) => { const xs = [2, 2.25, 2.5, 2.75, 3], ch = (t, s) => [t, lines({ w: half(w), h: 220, x: [2, 3], xt: xs.map((v) => [v, c2(v)]), y: [-55, 55, [-50, -25, 0, 25, 50]], fmt: (v) => `${v < 0 ? '−' : ''}${Math.abs(v)}¢`, label: t, series: [{ pts: xs.map((v) => [v, s * (v - 2.5) * 100]) }, { pts: xs.map((v) => [v, -s * (v - 2.5) * 100]), tone: 'bad' }, { pts: xs.map((v) => [v, 0]), tone: 'g', dash: 1 }], tip: (v) => `Price ${c2(v)}: futures ${num(s * (v - 2.5) * 100)}¢, physical ${num(-s * (v - 2.5) * 100)}¢, together 0¢` })]; return sheet('The two lines cancel, whichever way the price goes', 'Gain or loss per gallon when the price moves away from $2.50', key(['kl', 'futures'], ['bad kl', 'physical fuel'], ['g kl', 'together']) + panels(ch('Long hedge: must buy later', 1), ch('Short hedge: must sell later', -1)), 'A perfect hedge, for illustration. Basis risk makes real lines cancel only in part.'); } },
+    ] },
+    { short: 'The hedge', tag: 'NUMBERS', views: [
+      { name: 'A fixed-price sale', tone: 'ok', title: 'The futures gain replaces most of the lost margin',
+        body: [`In March a marketer sells a fleet ${num(SIZE)} gallons for June at a fixed ${c2(SALE)}. The rack is ${c2(A[2])}, so the planned margin is ${usd(planned)}. The marketer buys one June diesel futures contract at ${c2(A[1])}.`, `By June the rack is ${c2(Z[2])} and futures are ${c2(Z[1])}. The higher rack costs ${usd((Z[2] - A[2]) * SIZE)}, the futures earn ${usd(gain)}, and ${usd(net)} of margin is left.`],
+        callout: { k: 'key', t: `Without the hedge, the same sale would have lost ${usd(-physical)}.` },
+        page: (w) => sheet(`The hedge turned a ${usd(-physical)} loss into a ${usd(net)} profit`, `One sale of ${num(SIZE)} gallons, March to June`, bridge({ w, h: 290, label: 'From planned margin to final result', steps: [{ l: 'Planned|margin', v: planned, t: usd(planned), total: 1, tone: 'g' }, { l: 'Futures|gain', v: gain, t: `+${usd(gain)}` }, { l: 'Higher|rack cost', v: -(Z[2] - A[2]) * SIZE, t: usd(-(Z[2] - A[2]) * SIZE), tone: 'bad' }, { l: 'Final|margin', v: net, t: usd(net), total: 1 }] }), 'Invented prices. One NYMEX ULSD futures contract is 42,000 gallons, priced for New York Harbor.'),
+        data: [{ name: 'sale', cols: ['gal', 'sale', 'rack', 'fut_buy', 'fut_sell'], rows: [[SIZE, SALE, Z[2], A[1], Z[1]]] }],
+        main: 'SELECT\n  ROUND(gal * (sale - rack)) AS physical,\n  ROUND(gal * (fut_sell - fut_buy))\n    AS futures,\n  ROUND(gal * (sale - rack\n    + fut_sell - fut_buy)) AS net\nFROM sale;', hl: [2, 3, 5, 6], result: { cols: ['physical', 'futures', 'net'], rows: [[Math.round(physical), Math.round(gain), Math.round(net)]] } },
+    ] },
+    { short: 'How much', tag: 'CASE', views: [
+      { name: 'The flour miller', tone: 'bad', title: 'Covering half was not enough to save this margin',
+        body: ['A miller breaks even with wheat at $6.50 a bushel. In March the September future is $6.15, so the miller buys it for half of the wheat needed. By September wheat costs $7.45.', 'The covered half costs $6.15 and the other half costs $7.45. The average is $6.80, which is 30 cents above break-even.'],
+        callout: { k: 'warn', t: 'The locked price of $6.15 applies only to the covered half. The miller needed to cover about 73% to break even.' },
+        page: (w) => sheet('The miller needed about 73% cover; half left a loss', 'Average wheat cost by share hedged, $ a bushel', hbars({ w, lw: 150, rh: 36, max: 8, ref: { v: 6.5, t: 'break-even $6.50', side: 'end' }, label: 'Average cost by cover', rows: COVER.map(([p, c, m]) => ({ l: `${p}% covered`, v: c, t: c2(c), tone: m < 0 ? 'bad' : '', tip: `${p}% covered: average cost ${c2(c)}, margin ${sgn(m)} a bushel` })) }) + key(['', 'profit'], ['bad', 'loss']), 'Example numbers. Wheat futures: symbol ZW, 5,000 bushels.'),
+        data: [{ name: 'cover', cols: ['pct'], rows: COVER.map((r) => [r[0]]) }],
+        main: 'WITH c AS (\n  SELECT pct,\n    ROUND((pct * 6.15\n      + (100 - pct) * 7.45) / 100, 2) AS cost\n  FROM cover)\nSELECT pct, cost,\n  ROUND(6.50 - cost, 2) AS margin\nFROM c\nORDER BY pct;', hl: [3, 4, 7], result: { cols: ['pct', 'cost', 'margin'], rows: COVER } },
+      { name: 'If the price falls', tone: 'warn', title: 'A full hedge also gives up the good news',
+        body: ['Suppose the dry summer never comes and wheat drops to $5.20. The hedged miller still pays $6.15 and makes 35 cents. An unhedged rival makes $1.30 and can cut its price.', 'That is the cost of certainty. It is one reason companies cover part of their needs and write down the share they want.'],
+        page: (w) => sheet('Hedging narrows the range of results in both directions', 'Margin per bushel against a $6.50 break-even', panels(['Wheat rises to $7.45', columns({ w: half(w), h: 230, fmt: (v) => `${v < 0 ? '−' : ''}$${Math.abs(v)}`, label: 'Margin if wheat rises', span: [-0.95, 1.3], data: [['None', -0.95], ['Half', -0.3], ['All', 0.35]].map(([l, v]) => ({ l, v, t: sgn(v), tone: v < 0 ? 'bad' : '' })) })], ['Wheat falls to $5.20', columns({ w: half(w), h: 230, fmt: (v) => `${v < 0 ? '−' : ''}$${Math.abs(v)}`, label: 'Margin if wheat falls', span: [-0.95, 1.3], data: [['None', 1.3], ['Half', 0.83], ['All', 0.35]].map(([l, v]) => ({ l, v, t: sgn(v) })) })]), 'Example prices. Labels show the share hedged.') },
+    ] },
+    { short: 'Payoffs', tag: 'NUMBERS', views: [
+      { name: 'Four shapes', tone: 'ok', title: 'Each contract bends the price line in its own way',
+        body: ['The gray line is the market. Futures or a swap make it flat. A call option caps what a buyer pays, for a premium. A put option gives a seller a floor.', 'A collar combines two options. The buyer gets a ceiling, gives up savings below a floor, and the two premiums can cancel. That version is called a zero-cost collar.'],
+        callout: { k: 'know', t: 'Call means the right to buy. Put means the right to sell. The strike is the price at which the right can be used.' },
+        page: (w) => sheet('Flat, capped, floored or kept inside a band', 'Price after the hedge (blue) for each market price (gray), $ a gallon', panels(pay(w, 'Futures or swap at $2.50', () => 2.5, 'you pay'), pay(w, 'Call at $2.60 for 7¢: buyer’s cap', (p) => Math.min(p, 2.6) + 0.07, 'you pay'), pay(w, 'Put at $2.40 for 6¢: seller’s floor', (p) => Math.max(p, 2.4) - 0.06, 'you receive'), pay(w, 'Collar from $2.35 to $2.65', (p) => Math.min(2.65, Math.max(2.35, p)), 'you pay')), 'Invented strikes and premiums.') },
+      { name: 'A swap, monthly', tone: 'ok', title: 'A swap pays the difference every month',
+        body: [`A fleet agrees to pay a fixed ${c2(FIX)} on ${num(SIZE)} gallons a month. When the index averages more, the fleet receives the difference. When it averages less, the fleet pays it.`, 'The fleet still buys fuel at the index from its usual supplier. Swap plus fuel always costs the fixed price.'],
+        page: (w) => sheet(`Six settlements add up to ${usd(SW.reduce((a, r) => a + r[2], 0))} received`, `Monthly swap settlement on ${num(SIZE)} gallons at a fixed ${c2(FIX)}`, columns({ w, h: 280, fmt: (v) => (v ? `${v < 0 ? '−' : ''}$${Math.abs(v / 1000)}K` : '$0'), label: 'Swap settlements', data: SW.map(([m, p, v]) => ({ l: m, v, t: usd(v), tone: v < 0 ? 'bad' : '', tip: `${m}: index ${c2(p)}, ${v < 0 ? 'pays' : 'receives'} ${usd(Math.abs(v))}` })) }), 'Invented index prices.'),
+        data: [{ name: 'idx', cols: ['mth', 'avg_price'], rows: IDX }],
+        main: `SELECT mth, avg_price,\n  CAST(ROUND(${SIZE} * (avg_price\n    - ${FIX.toFixed(2)})) AS INTEGER) AS settlement\nFROM idx;`, hl: [2, 3], result: { cols: ['mth', 'avg_price', 'settlement'], rows: SW } },
+    ] },
+    { short: 'Basis risk', tag: 'PROBLEM', views: [
+      { name: 'The gap', tone: 'warn', title: 'The hedge follows New York and the fuel is in Ohio',
+        body: [`Basis is the local price minus the futures price. It was ${Math.round(basis[0][3] * 100)} cents in March and ${Math.round(basis.at(-1)[3] * 100)} in June. The hedge covered the move in futures and missed the extra ${Math.round((basis.at(-1)[3] - basis[0][3]) * 100)} cents, worth ${usd(lost)}.`, 'A refinery outage or a pipeline limit in the Midwest can move the rack while futures stay still.'],
+        callout: { k: 'key', t: 'A hedge swaps price risk for basis risk. The second one is usually smaller, and it is never zero.' },
+        page: (w) => sheet(`A wider basis cost ${usd(lost)} of the planned margin`, 'Ohio rack against New York Harbor futures', panels(['Price, $ a gallon', key(['kl', 'Ohio rack'], ['g kl', 'futures']) + lines({ w: half(w), h: 210, x: [0, 3], xt: basis.map((r, i) => [i, r[0]]), y: [2.3, 2.9, [2.3, 2.5, 2.7, 2.9]], fmt: c2, label: 'Rack and futures', series: [{ pts: basis.map((r, i) => [i, r[2]]) }, { pts: basis.map((r, i) => [i, r[1]]), tone: 'g' }], tip: (i) => `${basis[i][0]}: rack ${c2(basis[i][2])}, futures ${c2(basis[i][1])}` })], ['Basis, cents a gallon', columns({ w: half(w), h: 236, fmt: (v) => `${num(v)}¢`, label: 'Basis by month', data: basis.map(([m, , , b]) => ({ l: m, v: b * 100, t: `${Math.round(b * 100)}¢`, tone: m === 'Jun' ? 'bad' : '', tip: `${m}: basis ${Math.round(b * 100)}¢` })) })]), 'Invented prices.'),
+        data: [{ name: 'px', cols: ['mth', 'futures', 'rack'], rows: PX }],
+        main: 'SELECT mth, futures, rack,\n  ROUND(rack - futures, 2) AS basis\nFROM px;', hl: [2], result: { cols: ['mth', 'futures', 'rack', 'basis'], rows: basis } },
+    ] },
+    { short: 'Margin and rolls', tag: 'NUMBERS', views: [
+      { name: 'Daily cash', tone: 'warn', title: 'A good hedge can still drain cash first',
+        body: ['Futures are marked to market: every day the exchange revalues them at the settlement price and moves the difference in cash. The physical sale pays only in June.', `This hedge had paid out ${usd(-Math.min(...mtm.map((r) => r[3])))} by day 2 and was ahead by day 4. If the margin account falls too low, the broker asks for more money the same day. That request is a margin call.`],
+        callout: { k: 'key', t: 'Report realized results, from closed trades, apart from unrealized ones, from open positions. Put a date on every mark.' },
+        page: (w) => sheet('Cash went out for two days before it came back', 'One long diesel contract bought at $2.40', panels(['Cash moved each day', columns({ w: half(w), h: 240, fmt: (v) => (v ? `${v < 0 ? '−' : ''}$${Math.abs(v / 1000)}K` : '$0'), label: 'Daily mark to market', data: mtm.map(([d, p, v]) => ({ l: `${d}`, v, tone: v < 0 ? 'bad' : '', tip: `Day ${d}: settled ${c2(p)}, cash ${usd(v)}` })) })], ['Running total', lines({ w: half(w), h: 240, x: [1, 6], xt: mtm.map((r) => [r[0], `day ${r[0]}`]), y: [-3000, 3000, [-3000, -1500, 0, 1500, 3000]], fmt: (v) => (v ? `${v < 0 ? '−' : ''}$${Math.abs(v / 1000)}K` : '$0'), label: 'Running total', series: [{ pts: mtm.map((r) => [r[0], r[3]]), area: 1 }], tip: (d) => `Day ${d}: ${usd(mtm[d - 1][3])} in total` })]), 'Invented settlement prices.'),
+        data: [{ name: 'marks', cols: ['day', 'settle'], rows: MK.map((p, i) => [i, p]) }],
+        main: `WITH d AS (\n  SELECT day, settle, CAST(ROUND(${SIZE} *\n    (settle - LAG(settle) OVER (ORDER BY day)))\n    AS INTEGER) AS cash\n  FROM marks)\nSELECT day, settle, cash,\n  SUM(cash) OVER (ORDER BY day) AS running\nFROM d\nWHERE day > 0\nORDER BY day;`, hl: [2, 3, 7], result: { cols: ['day', 'settle', 'cash', 'running'], rows: mtm } },
+      { name: 'Rolling', tone: 'ok', title: 'When the contract ends before the need, you roll it',
+        body: ['Futures expire each month. A company that needs cover through August may hold June first, close it before expiry, and open July. That is a roll.', 'Each roll happens at the price difference between two months, so it has a small gain or cost of its own. Most hedgers roll or close and never take delivery.'],
+        callout: { k: 'know', t: 'Open interest is the number of contracts not yet closed. It shrinks in the expiring month and grows in the next one as traders roll.' },
+        page: (w) => sheet('Three contracts in a row cover one long need', 'Cover for fuel needed through the end of August', gantt({ w, lw: 130, x: [0, 180], xt: ['Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', ''].map((m, i) => [i * 30, m]), cuts: [{ x: 85, t: 'roll' }, { x: 115, t: 'roll' }], label: 'Futures contracts held over time', rows: [{ l: 'Fuel need', a: 0, b: 180, t: 'price risk through August', tone: 'g' }, { l: 'June contract', a: 0, b: 85, t: 'held' }, { l: 'July contract', a: 85, b: 115, t: 'held', tone: 'r3' }, { l: 'Sept contract', a: 115, b: 180, t: 'held', tone: 'r2' }] }), 'Invented schedule. ULSD futures stop trading on the last business day of the month before the delivery month.') },
+    ] },
+    { short: 'The rules', tag: 'ROLE', views: [
+      { name: 'Conduct', tone: 'bad', title: 'Accurate trade data is a compliance duty',
+        body: ['Regulators prosecute four patterns again and again. Two of them are data problems: trades that exist only on paper, and false prices sent to an index publisher.', 'Price indexes are built partly from trades that companies report by choice. A report must be complete, with no inconvenient trade filtered out.'],
+        callout: { k: 'warn', t: 'Never “clean” trade or price data by dropping rows without a written rule. Here a quiet filter can look like false reporting.' },
+        page: () => sheet('Four patterns that turn trade data into a legal problem', 'What regulators look for', grid(['Pattern', 'What happens', 'What it looks like in data'], [['Wash trade', 'two trades that cancel, with no real exchange', 'same parties, size and price, seconds apart'], ['False reporting', 'fake or selected trades sent to an index', 'reported count differs from the trade system'], ['Marking the close', 'trading to move the settlement price', 'volume bunched in the final minutes'], ['Withholding', 'holding back supply to lift the price', 'idle capacity while prices spike']]), 'In the US, FERC covers gas and power, the CFTC futures, the FTC wholesale petroleum.') },
+      { name: 'Wash trade check', tone: 'warn', title: 'A self-join finds trades that cancel each other',
+        body: ['The query pairs each buy with a sell between the same two companies on the same day, for the same volume and price. One pair comes back.', 'A match is a question for compliance. There can be a good reason, such as a corrected booking error.'],
+        page: () => { const T = [[1, 'Acme', 'Borel', 42000, '2.41'], [2, 'Borel', 'Acme', 42000, '2.41'], [3, 'Acme', 'Corda', 84000, '2.43'], [4, 'Dunn', 'Acme', 42000, '2.44'], [5, 'Corda', 'Dunn', 42000, '2.40']]; return sheet('Trades 1 and 2 leave both companies where they started', 'Trades on one day', grid(['Trade', 'Seller', 'Buyer', 'Gallons', 'Price'], T.map((t) => [t[0], ...t.slice(1).map((v) => { const s = typeof v === 'number' ? num(v) : v; return t[0] < 3 ? [s, 'no'] : s; })])), 'Invented companies and trades.'); },
+        data: [{ name: 'trades', cols: ['id', 'seller', 'buyer', 'gal', 'price'], rows: [[1, 'Acme', 'Borel', 42000, 2.41], [2, 'Borel', 'Acme', 42000, 2.41], [3, 'Acme', 'Corda', 84000, 2.43], [4, 'Dunn', 'Acme', 42000, 2.44], [5, 'Corda', 'Dunn', 42000, 2.4]] }],
+        main: 'SELECT a.id AS trade, b.id AS mirror\nFROM trades a\nJOIN trades b\n  ON b.seller = a.buyer\n  AND b.buyer = a.seller\n  AND b.gal = a.gal\n  AND b.price = a.price\n  AND b.id > a.id;', hl: [4, 5, 8], result: { cols: ['trade', 'mirror'], rows: [[1, 2]] } },
+    ] },
   ],
 };

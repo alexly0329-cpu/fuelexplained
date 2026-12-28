@@ -16,7 +16,7 @@ export function makeZoom(view, board) {
   }
   const at = (e) => { const r = view.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   view.addEventListener('wheel', (e) => { if (!wide.matches) return; e.preventDefault(); zoom(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : e.ctrlKey ? 0.01 : 0.002)), ...at(e)); }, { passive: false });
-  view.addEventListener('pointerdown', (e) => { if (!wide.matches || e.button) return; view.setPointerCapture(e.pointerId); fingers.set(e.pointerId, at(e)); });
+  view.addEventListener('pointerdown', (e) => { if (!wide.matches || e.button || e.target.closest('a')) return; view.setPointerCapture(e.pointerId); fingers.set(e.pointerId, at(e)); });
   view.addEventListener('pointermove', (e) => {
     const old = fingers.get(e.pointerId); if (!old) return;
     const now = at(e), other = [...fingers].find(([id]) => id !== e.pointerId)?.[1];

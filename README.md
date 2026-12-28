@@ -4,20 +4,22 @@ An interactive, plain-English study site on refined fuel and the data work behin
 
 It is the sister site of GRID / EXPLAINED and uses the same template: isometric scenes, a step-by-step stepper, a Knowledge Check, a lesson menu, search (Cmd/Ctrl + K) and light and dark themes. The colour is light burgundy with white action buttons.
 
-The site uses public information only: no names, no inside claims.
+The site contains no names and no inside claims.
 
-## Menu (27 lessons)
+## Menu (38 lessons)
 
-1. **The role** (2): the data analyst role in fuel operations; The Analyst Toolbox (ETL, BI, automation)
-2. **The barrel** (5): crude, quality, conversion, crack spread, the three US refineries
-3. **Moving & pricing** (6): midstream, terminals and rack, price chain, contracts/hedging/risk, supply and demand, Fuel Marketing Glossary
-4. **Operations data** (4): Order to Cash, Where Records Break, KPIs for Order Data, Why Did the Number Move?
-5. **Analyst desk** (4): Star Schema, Measures/Columns/Refresh, SQL Matching Drills, SQL Beyond Matching
-6. **Work: Diesel Monitor** (6): the question, three files one chain, PO lines (taxes, blends, add-ons), matched/unmatched/flagged, monthly series, from Columbus diesel to a seller's desk
+1. **The role** (2): the data analyst role and its duties; The Analyst Toolbox (ETL, BI, automation)
+2. **Rock to barrel** (7): where oil and gas come from, finding it, drilling, declines, well economics, reserves and company cycles, natural gas
+3. **The barrel** (5): crude, quality, conversion, crack spread and market capture, the three US refineries
+4. **Moving & pricing** (5): midstream, terminals and rack, price chain, price forces, glossary
+5. **Risk & hedging** (4): price risk and exposure, contracts and hedging, running a hedge program, currency risk
+6. **Marketing operations data** (5): Order to Cash, Where Records Break, KPIs for Order Data, Why Did the Number Move?, Market Signals in Sales Data
+7. **Analyst desk** (4): Star Schema, Measures/Columns/Refresh, SQL Matching Drills, SQL Beyond Matching
+8. **Work: Diesel Monitor** (6): the question, three files one chain, PO lines (taxes, blends, add-ons), matched/unmatched/flagged, monthly series, from Columbus diesel to a seller's desk
 
 ## SQL board lessons
 
-The eight data lessons (all of group 04 and group 05) use a SQL board in place of the isometric scene: Order to Cash, Where Records Break, KPIs for Order Data, Why Did the Number Move?, Star Schema, Measures/Columns/Refresh, SQL Matching Drills and SQL Beyond Matching. Each step has one to three views, 118 in total. A view shows the source tables, the join lines, the query result, a small report and the SQL. All rows are invented.
+The eight data lessons (group 07 and four of the five in group 06) use a SQL board in place of the isometric scene: Order to Cash, Where Records Break, KPIs for Order Data, Why Did the Number Move?, Star Schema, Measures/Columns/Refresh, SQL Matching Drills and SQL Beyond Matching. Each step has one to three views, 118 in total. A view shows the source tables, the join lines, the query result, a small report and the SQL. All rows are invented.
 
 On a computer the lesson fits one screen. The board can be zoomed (scroll, pinch, the + and - buttons or keys) and moved (drag); double-click, Fit or F puts it back. Only the right column scrolls. On phones the page scrolls and the tables stack.
 
@@ -27,20 +29,22 @@ On a computer the lesson fits one screen. The board can be zoomed (scroll, pinch
 
 ## Report page lessons
 
-All six Work lessons show finished report pages on the same zoomable board, 56 views in total. Each page has a title that states the finding, a chart, table or flow, and a source line. Pages built from a query also show the SQL. Five of the 56 views, all in Three Files, One Chain, are SQL boards, because that lesson is about joins. Pointing at a mark shows its details, and "Show the numbers" opens the result as a table.
+The Work lessons and 16 Core lessons show finished report pages on the same zoomable board: the role, all of groups 02 and 05, the crack spread, prices, price forces, the glossary and Market Signals. Each page has a title that states the finding, a chart, drawing, table or flow, and sometimes a short note. Pages built from a query also show the SQL. Pointing at a mark shows its details, and "Show the numbers" opens the result as a table.
 
-- `js/report.js` draws the charts, `js/lessons/dmorders.js` holds the 348 public orders they use, and `js/lessons/dmpolines.js` holds the 976 order lines. A view uses a report page when it carries `page`.
-- The charts are computed from those rows when the page loads. The headlines and body text are written by hand, so review them if the snapshot changes.
+The note says when a figure is invented and gives the date of older figures.
+
+- `js/report.js` draws the charts, `js/lessons/dmorders.js` holds the 348 orders they use, and `js/lessons/dmpolines.js` holds the 976 order lines. A view uses a report page when it carries `page`.
+- In the Work lessons the charts are computed from those rows when the page loads. The headlines and body text are written by hand, so review them if the snapshot changes.
 - The loading tickets and prices in the Seller's Desk lesson are invented and labelled on the page.
 
 ## Two tracks
 
-- **Core** (groups 01 to 05, 21 lessons): general concepts such as crude in and products out, crack spreads, terminals, pricing, hedging, order-to-cash and SQL/DAX drills. They stand on their own.
-- **Work** (group 06, 6 lessons): case studies built on my own Columbus Diesel Order Monitor. Every one carries a WORK badge. The menu has an All / Core / Work switch, and it opens on Core.
+- **Core** (groups 01 to 07, 32 lessons): general concepts from the well to the invoice, such as crude in and products out, crack spreads, terminals, pricing, hedging, currency, order-to-cash and SQL/DAX drills. They stand on their own.
+- **Work** (group 08, 6 lessons): case studies built on my own Columbus Diesel Order Monitor. Every one carries a WORK badge. The menu has an All / Core / Work switch, and it opens on Core.
 
-The Work lessons describe an independent portfolio project built on public City Auditor records. It is not affiliated with the City of Columbus, any fuel supplier or any employer. Its numbers are a dated snapshot (Nov 5, 2026). The invoice-lag figures, the tax-rounding check and the threshold test were computed for the lessons from that snapshot and are not published on the Monitor. The "From Columbus Diesel to a Seller's Desk" lesson contains proposals, not facts about any company.
+The Work lessons describe an independent portfolio project. It is not affiliated with the City of Columbus, any fuel supplier or any employer. Its numbers are a dated snapshot (Nov 5, 2026). The invoice-lag figures, the tax-rounding check and the threshold test were computed for the lessons from that snapshot and are not published on the Monitor. The "From Columbus Diesel to a Seller's Desk" lesson contains proposals, not facts about any company.
 
-Dollar amounts in the Core lessons are labelled as illustrative or invented unless a source is named. The tax-per-gallon medians in the Work lesson on PO lines were computed for the lesson from the same snapshot.
+Dollar amounts in the Core lessons are labelled as illustrative or invented when they are not real figures. The tax-per-gallon medians in the Work lesson on PO lines were computed for the lesson from the same snapshot.
 
 ## Run it locally
 
@@ -56,7 +60,7 @@ Then open http://localhost:8000
 ## Add a lesson
 
 1. Copy an existing file in `js/lessons/` and change its `id`, title, scene (`build`) and `steps`.
-2. Import it at the top of `js/main.js` and add it to a group list (`ROLE`, `BARREL`, `MOVING`, `MKTOPS`, `DESK` or `WORK`).
+2. Import it at the top of `js/main.js` and add it to a group list (`ROLE`, `WELL`, `BARREL`, `MOVING`, `RISK`, `MKTOPS`, `DESK` or `WORK`).
 3. For a case study based on my own work, add `track: 'work'` so it gets the WORK badge and appears under the Work filter.
 
 Step tags in use: CONCEPT, NUMBERS, PROBLEM, TRADE-OFF, METHOD, DATA, CASE, ROLE.
@@ -71,7 +75,3 @@ Light burgundy and paper palette from the Grid brand system: ink `#2b1218`, topb
 2. Click "uploading an existing file", unzip this folder on your computer and drag in the contents of `fuelexplained` (the `index.html` file and the `css` and `js` folders, not the zip itself).
 3. Click Commit changes.
 4. For a live link: Settings, then Pages, then Source "Deploy from a branch", branch `main`, folder `/ (root)`, Save. Netlify also works by dragging the folder in.
-
-## Sources
-
-Duke "Oil and Gas Industry Operations and Markets" course notes; FERC, *Energy Primer: A Handbook for Energy Market Basics* (2024 edition, ch. 4 to 6); GDS Associates, Electricity Markets Bootcamp agenda (Dec 2026: hedging, basis risk and data-source sessions); U.S. EIA; CME Group; OPIS; Argus; Industrial Info; Reuters/Digital Refining; The Globe and Mail; Cenovus public pages; the City of Columbus Auditor Data Hub and the Columbus Diesel Order Monitor repository.

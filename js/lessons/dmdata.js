@@ -1,4 +1,4 @@
-// Source: the public Columbus Diesel Order Monitor (github.com/alexly0329-cpu/cmh_diesel_monitor), data as of Nov 5, 2026. Public City Auditor records only.
+// Data as of Nov 5, 2026.
 // The worked example the Monitor uses to check its own build.
 export const PO = {
   id: 'PO585255', date: '2026-09-03', gallons: 503, fuel: 2152.94, tax: 399.00, total: 2551.94,

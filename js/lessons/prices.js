@@ -1,61 +1,70 @@
-import { table, list } from './cards.js';
+import { LEGEND, bridge, columns, flow, grid, hbars, key, lines, num, panels, sheet, tiles } from '../report.js';
 
-// Core. Spot, OTC, futures, contango and backwardation follow the Duke course notes (Types of Prices); rack and contract benchmarks are from OPIS.
-// Dollar and curve figures are ILLUSTRATIVE.
-const MONTHS = [1, 6, 12, 18];
-const CONTANGO = [70, 72, 74, 75.5], BACK = [74, 72, 70.5, 69.5];
-const INDEX = 2.4, ADDER = 0.06, GAL = 8000;
-const price = INDEX + ADDER;
-const curve = (vals, color, y0) => {
-  const lo = 66, hi = 78, pts = vals.map((v, i) => [30 + i * 80, y0 + 70 - ((v - lo) / (hi - lo)) * 60]);
-  return `<path d="M${pts.map((p) => p.join(',')).join('L')}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round"/>` + pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${color}" stroke="var(--obj-edge)" stroke-width="1.2"/>`).join('');
-};
+// Core.
+// Every price below is INVENTED. tests/lessons.test.mjs runs every query.
+const half = (w) => (w > 500 ? (w - 28) / 2 : w), c2 = (v) => `${v < 0 ? '−' : ''}$${num(Math.abs(v), 2)}`, r2 = (v) => +v.toFixed(2), r4 = (v) => +v.toFixed(4);
+const RACK = [['Columbus', 'Supplier A', 2.4], ['Columbus', 'Supplier B', 2.43], ['Columbus', 'Supplier C', 2.38], ['Cleveland', 'Supplier A', 2.41], ['Cleveland', 'Supplier B', 2.39], ['Toledo', 'Supplier A', 2.36], ['Toledo', 'Supplier C', 2.37]], CITY = ['Cleveland', 'Columbus', 'Toledo'].map((t) => { const p = RACK.filter((r) => r[0] === t).map((r) => r[2]); return [t, Math.min(...p), r4(p.reduce((a, b) => a + b, 0) / p.length), r2(Math.max(...p) - Math.min(...p))]; });
+const CON = [[1, 2.4, 0.045, 8000, 19560], [2, 2.42, 0.045, 7500, 18487.5], [3, 2.43, 0.045, 8000, 19440]].map((r) => [...r, r2((r[1] + r[2]) * r[3]), r2(r[4] - (r[1] + r[2]) * r[3])]);
+const UP = [70, 71.5, 73, 74.4, 75.8, 77], DN = [74, 72.8, 71.7, 70.8, 70, 69.3], CARRY = 0.6, STORE = UP.map((p, i) => [i, p, r2(CARRY * i), r2(p - 70 - CARRY * i)]);
+const CRUDE = [1.7, 1.7, 1.72, 1.85, 1.98, 2.05, 2.06, 2.04, 1.96, 1.88, 1.85, 1.85, 1.85], PUMP = [3.1, 3.1, 3.1, 3.11, 3.15, 3.24, 3.36, 3.43, 3.46, 3.45, 3.4, 3.33, 3.28];
+const POST = [['05-04 18:00', 2.4], ['05-05 18:00', 2.46], ['05-06 18:00', 2.43]], LOAD = [['L1', '05-05 09:10', 2.4], ['L2', '05-05 15:30', 2.46], ['L3', '05-05 20:30', 2.46], ['L4', '05-06 07:30', 2.46], ['L5', '05-06 19:05', 2.43]], RIGHT = LOAD.map(([id, at, b]) => { const p = POST.filter((x) => x[0] <= at).at(-1)[1]; return [id, at, b, p, r2(b - p)]; });
 
 export default {
-  id: 'prices', group: 'moving', title: 'Spot, Rack, Contract and Futures', icon: 'chart', time: 12, level: 'Intermediate',
-  tagline: 'One fuel, four prices. How the number on an invoice is built from futures, spot, a rack benchmark and a negotiated adder.',
-  stats: [
-    { id: 'idx', label: 'Index (illustr. $/gal)', icon: 'chart' }, { id: 'add', label: 'Adder', icon: 'scale' },
-    { id: 'px', label: 'Contract price', icon: 'receipt' }, { id: 'inv', label: 'Order value', icon: 'file' },
-  ],
-  legend: [['#7c63d0', 'price signal'], ['#e8a33a', 'product'], ['#2a9d8f', 'invoice']],
-  learn: [
-    { t: 'The chain from futures to retail', at: 0 }, { t: 'What a spot price is, and that it has no floor', at: 1 },
-    { t: 'How spot is estimated: OTC reports and futures', at: 2 }, { t: 'What a rack price is', at: 3 },
-    { t: 'How a contract references an index plus an adder', at: 4 }, { t: 'How to read contango and backwardation', at: 5 },
-    { t: 'Why pump prices lag crude', at: 6 },
-  ],
-  build(s) {
-    s.floor(10, 10, 'cream');
-    s.box('fut', 0.8, 0.8, 0, 1.8, 1.6, 1.0, 'violet', { label: { t: 'futures', icon: 'chart' } });
-    s.box('spot', 3.4, 2.4, 0, 1.8, 1.6, 1.0, 'violet', { from: 1, label: { t: 'spot', icon: 'clock' } });
-    s.box('rack', 5.6, 4.4, 0, 1.8, 1.6, 1.0, 'orange', { from: 3, label: { t: 'rack', icon: 'truck' } });
-    s.box('ret', 7.4, 6.6, 0, 1.6, 1.4, 0.9, 'green', { from: 6, label: { t: 'retail', icon: 'house' } });
-    s.box('con', 1.0, 6.2, 0, 2.0, 1.6, 1.1, 'white', { from: 4, label: { t: 'contract', icon: 'file' } });
-    s.flow('f1', [[2.6, 1.8, 0.05], [3.4, 3.0, 0.05]], 'data', { from: 1 });
-    s.flow('f2', [[5.2, 3.4, 0.05], [5.6, 5.0, 0.05]], 'data', { from: 3 });
-    s.flow('f3', [[7.4, 5.8, 0.05], [8.2, 6.6, 0.05]], 'gasoline', { from: 6 });
-    s.flow('f4', [[3.0, 6.9, 0.05], [5.6, 5.6, 0.05]], 'invoice', { from: 4 });
-    s.card('chain', 'THE PRICE CHAIN (OPIS)', list([['Futures', 'exchange, standardized'], ['Spot', 'bulk, immediate'], ['Rack', 'terminal, truckload'], ['Retail', 'the pump']], { gap: 31 }), { w: 300, h: 156, from: 0, until: 0 });
-    s.card('src', 'HOW SPOT IS FOUND', table(['source', 'nature', 'visible?'], [['OTC deals', 'private', 'via Platts, Argus'], ['Futures', 'exchange', 'public (NYMEX, ICE)']], { cols: [12, 90, 160], y0: 34, rowH: 24, W: 292 }), { w: 300, h: 100, from: 2, until: 2 });
-    s.card('curve', 'FORWARD CURVE · illustrative $/bbl', `<path class="ax" d="M20,118H290"/>${curve(CONTANGO, '#e5534b', 30)}${curve(BACK, '#2a9d8f', 30)}${MONTHS.map((m, i) => `<text x="${30 + i * 80}" y="132" text-anchor="middle" style="font-size:8px">${m} mo</text>`).join('')}<text x="206" y="48" style="font-size:8.5px;fill:#e5534b">contango</text><text x="12" y="44" style="font-size:8.5px;fill:#2a9d8f">backwardation</text>`, { w: 300, h: 144, from: 5, until: 5 });
-  },
+  id: 'prices', group: 'market', title: 'Futures, Spot, Rack and Contract', icon: 'scale', time: 18, level: 'Intermediate',
+  tagline: 'The chain of prices behind one truckload: which price is which, who publishes it, how a contract uses it and which posting applies at the minute of loading.',
+  stats: [], legend: LEGEND,
+  learn: [{ t: 'How futures, spot, rack and retail connect', at: 0 }, { t: 'What spot, over-the-counter and futures deals are', at: 1 }, { t: 'What a rack price includes', at: 2 }, { t: 'How a contract turns an index into an invoice', at: 3 }, { t: 'How to read contango and backwardation', at: 4 }, { t: 'Why pump prices lag', at: 5 }, { t: 'How to match a load to the right posting', at: 6 }],
   steps: [
-    { short: 'The chain', tag: 'CONCEPT', title: 'Futures lead spot, spot leads rack, rack leads retail', focus: ['fut', 'chain'], flows: [],
-      body: ['OPIS describes a price chain: oil futures affect spot markets, spot affects rack markets, and rack ultimately affects the retail price a consumer sees.', 'Each link has a different buyer, size and speed. Knowing which link a number comes from is the first thing to check.'] },
-    { short: 'Spot', tag: 'CONCEPT', title: 'Spot means immediate delivery and payment', focus: ['fut', 'spot'], flows: ['f1'],
-      body: ['The Duke notes define spot as the price for immediate delivery, in hours to days, with immediate payment. It reflects the current physical balance of supply and demand: full tanks push it down, a refiner running short pushes it up.', 'There is no physical spot market floor. It is a concept, not a place.'] },
-    { short: 'Finding it', tag: 'CONCEPT', title: 'Reporters and exchanges reveal the spot price', focus: ['fut', 'spot', 'src'], flows: ['f1'],
-      body: ['Over-the-counter deals are private, so price-reporting agencies such as Platts and Argus survey companies to estimate the price. Futures contracts trade publicly on exchanges like NYMEX and ICE with everything pre-set: quantity, location and date.', 'The notes add that a one-month futures price is often used as a proxy for the current spot price. The Contracts, Hedging and Risk lesson next shows how those futures are used.'] },
-    { short: 'Rack', tag: 'CONCEPT', title: 'The rack is the wholesale price at a terminal', focus: ['spot', 'rack'], flows: ['f2'],
-      body: ['OPIS says spot prices directly influence rack prices. Rack is the common word for the wholesale fuel market, where product is bought at terminals, and OPIS is the most widely accepted benchmark for rack prices used in supply contracts.', 'Suppliers post a rack price for each product at each terminal. A rack price is for truckload quantities and excludes taxes and freight.'] },
-    { short: 'Contract', tag: 'NUMBERS', title: 'A contract price = an index plus an adder', focus: ['rack', 'con'], flows: ['f4'],
-      body: [`OPIS describes its rack benchmarks as the reference for wholesale supply contracts. In practice a contract may say “index plus a fixed adder”. With an illustrative index of $${INDEX.toFixed(2)} a gallon and a $${ADDER.toFixed(2)} adder, the price is $${price.toFixed(2)}, so a ${GAL.toLocaleString()}-gallon load is worth $${(price * GAL).toLocaleString('en-US', { maximumFractionDigits: 0 })}.`, 'OPIS publishes benchmark times such as a 10:00 a.m. ET contract average, so a contract must also say which benchmark time applies.'],
-      callout: { k: 'know', t: 'The index and adder here are invented to show the arithmetic. Real contract terms are confidential to the parties.' }, stats: { idx: `$${INDEX.toFixed(2)}`, add: `$${ADDER.toFixed(2)}`, px: `$${price.toFixed(2)}`, inv: `$${(price * GAL).toLocaleString('en-US', { maximumFractionDigits: 0 })}` } },
-    { short: 'The curve', tag: 'CONCEPT', title: 'Contango and backwardation', focus: ['fut', 'curve'], flows: [],
-      body: ['A forward curve plots the price for delivery in one month, six months, eighteen months and so on. In backwardation the curve slopes down: future prices are lower than today, which signals a sell-now market.', 'In contango it slopes up. If the gap between months is larger than the cost of storage and financing, you can buy now, store and sell later for a locked-in profit.'],
-      callout: { k: 'key', t: 'Spot tells you about physical scarcity right now. The curve tells you what the market expects next.' } },
-    { short: 'The lag', tag: 'CONCEPT', title: 'Why the pump price lags', focus: ['ret', 'rack'], flows: ['f3'],
-      body: ['The supply chain is full of inventory in tanks and pipelines, and it takes weeks to move crude to a refinery and product to a station. The Duke notes conclude that pump prices usually lag crude markets by a few weeks.', 'For a data analyst, this lag shows up when you compare dates: an order priced on one day may reflect a market move from earlier.'] },
+    { short: 'The chain', tag: 'CONCEPT', views: [
+      { name: 'Four prices', tone: 'ok', title: 'One gallon has four prices, and each has a different buyer',
+        body: ['Futures move first because they trade almost around the clock. Spot follows, then the rack price at the terminal, then the sign at the station.', 'When someone gives you “the price of diesel”, ask which of the four it is. They can differ by a dollar on the same day.'],
+        page: (w) => sheet('Taxes and the station make up most of the gap to retail', 'One gallon of diesel on one day, from New York futures to an Ohio pump', bridge({ w, h: 290, label: 'From futures to retail', steps: [{ l: 'Futures|New York', v: 2.4, t: '$2.40', total: 1 }, { l: w > 500 ? 'Regional|difference' : 'Region|', v: -0.05, t: '−$0.05', tone: 'bad' }, { l: w > 500 ? 'Terminal|and supplier' : 'Rack fee|', v: 0.08, t: '+$0.08', tone: 'r2' }, { l: 'Rack|Columbus', v: 2.43, t: '$2.43', total: 1 }, { l: w > 500 ? 'Freight, tax, station|' : 'Tax, etc.|', v: 1.17, t: '+$1.17', tone: 'g' }, { l: w > 500 ? 'Retail|at the pump' : 'Retail|pump', v: 3.6, t: '$3.60', total: 1 }] }) + grid(['Price', 'Who buys', 'Size'], [['Futures', 'hedgers and traders', '42,000 gallons'], ['Spot', 'refiners and large wholesalers', 'pipeline or barge lots'], ['Rack', 'distributors, fleets, public agencies', 'one truckload'], ['Retail', 'drivers', 'one tank']]), 'Invented prices.') },
+    ] },
+    { short: 'Three deals', tag: 'CONCEPT', views: [
+      { name: 'Spot, OTC, futures', tone: 'ok', title: 'Most oil is sold in private deals, so someone has to ask the price',
+        body: ['Spot means delivery and payment soon, within hours to a few weeks. There is no building where it happens.', 'Over-the-counter deals are private contracts between two companies. Reporting agencies collect them and publish an assessment. Futures trade on an exchange, so their price is public.'],
+        callout: { k: 'know', t: 'The nearest futures month is often quoted in the news as the spot price. The two are close, but they are not the same series.' },
+        page: () => sheet('Only futures prices are public by design', 'Three ways to buy the same fuel', flow(['Where the number comes from', [['Private deals', 'terms known to two parties'], ['Reporting agency', 'surveys buyers and sellers'], ['Assessment', 'a published benchmark'], ['Your contract', 'names the benchmark, the time and the date']]]) + grid(['', 'Spot', 'Over the counter', 'Futures'], [['Terms', 'agreed per deal', 'agreed per deal', 'fixed by the exchange'], ['Delivery', 'now', 'any date', 'set month and place'], ['Price', 'assessed', 'private', 'public'], ['Used for', 'a shortage or a surplus', 'most physical sales', 'hedging, trading, a reference']]), '') },
+    ] },
+    { short: 'The rack', tag: 'DATA', views: [
+      { name: 'Compare postings', tone: 'ok', title: 'The best price in Columbus today is Supplier C, by 5 cents',
+        body: ['Suppliers post a rack price for each product at each terminal, usually once a day in the evening. It covers a truckload and leaves out freight and taxes.', 'The low, the average and the spread are the three numbers buyers watch. A wide spread often means one supplier is short of product, or eager to sell.'],
+        page: (w) => sheet('Columbus has the widest spread of the three terminals', 'Posted rack price for diesel, $ a gallon', key(['', 'lowest at the terminal'], ['g', 'other suppliers']) + grid(['Terminal', 'Supplier', 'Posted'], RACK.map(([t, s, p]) => [t, s, [c2(p), p === CITY.find((c) => c[0] === t)[1] ? 'hot' : '']])) + '<h5>Highest minus lowest, by terminal</h5>' + hbars({ w, lw: 110, rh: 34, label: 'Spread by terminal', rows: CITY.map(([t, , , s]) => ({ l: t, v: s, t: c2(s), tone: t === 'Columbus' ? '' : 'g' })) }), 'Invented postings.'),
+        data: [{ name: 'rack', cols: ['terminal', 'supplier', 'price'], rows: RACK }],
+        main: 'SELECT terminal, MIN(price) AS low,\n  ROUND(AVG(price), 4) AS average,\n  ROUND(MAX(price) - MIN(price), 2)\n    AS spread\nFROM rack\nGROUP BY terminal\nORDER BY terminal;', hl: [0, 1, 2], result: { cols: ['terminal', 'low', 'average', 'spread'], rows: CITY } },
+    ] },
+    { short: 'The contract', tag: 'NUMBERS', views: [
+      { name: 'Index plus adder', tone: 'warn', title: 'Invoice 3 is $360 short because the adder was left off',
+        body: ['Many supply contracts say “index plus a fixed amount”. The index moves every day. The amount, called the adder or differential, stays the same.', 'Recalculate each invoice from the contract. Two match to the cent. The third was billed at the bare index of $2.43.'],
+        callout: { k: 'key', t: 'A complete price term names the index, the location, the time of day, the pricing date and the adder. If one is missing, two people can both be right and still disagree.' },
+        page: (w) => sheet('Two invoices match the contract and one does not', 'Billed amount against contract amount', panels(['The formula', tiles([['Index', '$2.4300', 'terminal average that day'], ['Adder', '+$0.0450', 'fixed in the contract'], ['Contract price', '$2.4750', 'per gallon', 'hot']])], ['Billed minus contract, $', columns({ w: half(w), h: 230, fmt: (v) => `${v < 0 ? '−' : ''}$${Math.abs(v)}`, label: 'Difference by invoice', data: CON.map((r) => ({ l: `invoice ${r[0]}`, v: r[6], t: c2(r[6]), tone: r[6] ? 'bad' : 'g' })) })]), 'Invented contract and invoices.'),
+        data: [{ name: 'inv', cols: ['id', 'idx', 'adder', 'gallons', 'billed'], rows: CON.map((r) => r.slice(0, 5)) }],
+        main: 'SELECT id, billed,\n  ROUND((idx + adder) * gallons, 2)\n    AS contract,\n  ROUND(billed - (idx + adder)\n    * gallons, 2) AS diff\nFROM inv\nORDER BY id;', hl: [1, 3, 4], result: { cols: ['id', 'billed', 'contract', 'diff'], rows: CON.map((r) => [r[0], r[4], r[5], r[6]]) } },
+    ] },
+    { short: 'The curve', tag: 'CONCEPT', views: [
+      { name: 'Two shapes', tone: 'ok', title: 'The curve shows what the market will pay you to wait, or charge you',
+        body: ['A forward curve plots today’s price for delivery in each future month. When it slopes down it is in backwardation: buyers want oil now, and tanks empty.', 'When it slopes up it is in contango: there is enough oil now, and later delivery is worth more.'],
+        callout: { k: 'know', t: 'The curve is a set of prices available today. It is not a forecast, and it is often wrong as one.' },
+        page: (w) => sheet('Backwardation empties tanks and contango fills them', 'Two crude forward curves, $ a barrel', lines({ w, h: 300, x: [0, 5], xt: [0, 1, 2, 3, 4, 5].map((m) => [m, m ? `+${m} mo` : 'now']), y: [66, 80, [66, 70, 74, 78]], fmt: (v) => `$${v}`, label: 'Forward curves', series: [{ pts: UP.map((v, i) => [i, v]) }, { pts: DN.map((v, i) => [i, v]), tone: 'g' }], tags: [{ x: 4.6, y: 76.6, t: 'contango', side: 'end' }, { x: 4.6, y: 69.7, t: 'backwardation', side: 'end', dy: 22 }], tip: (m) => `Month ${m}: contango ${c2(UP[m])}, backwardation ${c2(DN[m])}` }), 'Invented prices. The axis starts at $66.') },
+      { name: 'Pay to store', tone: 'ok', title: 'Storing a barrel for five months earns $4 after costs',
+        body: [`Buy at $70 today and sell the five-month contract at $77. Storage, insurance and interest cost ${c2(CARRY)} a month, or $3 in total.`, 'The profit is locked in on day one because both prices are fixed. This is why contango fills tanks, and why a rise in inventory is not always weak demand.'],
+        page: (w) => sheet('The gain grows with every month in this curve', 'Profit from buying now and selling forward, $ a barrel', columns({ w, h: 270, fmt: (v) => `$${v}`, label: 'Profit by month of storage', data: STORE.slice(1).map(([m, , , g]) => ({ l: w > 500 ? `${m} month${m > 1 ? 's' : ''}` : m, v: g, t: c2(g), tone: m === 5 ? '' : 'g' })) }), 'Invented prices and costs.'),
+        data: [{ name: 'curve', cols: ['mth', 'price'], rows: UP.map((p, i) => [i, p]) }],
+        main: 'SELECT mth, price,\n  ROUND(0.60 * mth, 2) AS carry,\n  ROUND(price\n    - FIRST_VALUE(price) OVER\n      (ORDER BY mth)\n    - 0.60 * mth, 2) AS gain\nFROM curve\nORDER BY mth;', hl: [1, 3, 5], result: { cols: ['mth', 'price', 'carry', 'gain'], rows: STORE } },
+    ] },
+    { short: 'The lag', tag: 'NUMBERS', views: [
+      { name: 'Two weeks late', tone: 'warn', title: 'The pump peaks two weeks after crude does',
+        body: ['Fuel already in pipelines and tanks was bought at older prices, and it takes weeks to turn crude into gasoline at a station. So the pump follows crude with a delay.', 'Compare the same week and the two series seem weakly related. Shift one by two weeks and the pattern appears.'],
+        callout: { k: 'key', t: 'Before you say that a price did not react, test the comparison with a delay of one to four weeks.' },
+        page: (w) => sheet('Crude turned in week 6, the pump in week 8', 'Crude and pump price, $ a gallon', panels(['Crude, $ a gallon', lines({ w: half(w), h: 240, x: [0, 12], xt: [0, 3, 6, 9, 12].map((v) => [v, `wk ${v}`]), y: [1.6, 2.2, [1.6, 1.8, 2.0, 2.2]], fmt: (v) => `$${v.toFixed(2)}`, label: 'Crude', series: [{ pts: CRUDE.map((v, i) => [i, v]), tone: 'g' }], cuts: [{ x: 6, t: 'peak week 6' }], tip: (i) => `Week ${i}: ${c2(CRUDE[i])}` })], ['Pump, $ a gallon', lines({ w: half(w), h: 240, x: [0, 12], xt: [0, 3, 6, 9, 12].map((v) => [v, `wk ${v}`]), y: [3.0, 3.6, [3.0, 3.2, 3.4, 3.6]], fmt: (v) => `$${v.toFixed(2)}`, label: 'Pump', series: [{ pts: PUMP.map((v, i) => [i, v]) }], cuts: [{ x: 8, t: 'peak week 8' }], tip: (i) => `Week ${i}: ${c2(PUMP[i])}` })]), 'Invented prices. Both panels span 60 cents; neither axis starts at zero.') },
+    ] },
+    { short: 'At your desk', tag: 'ROLE', views: [
+      { name: 'Which posting', tone: 'warn', title: 'Load L2 was billed at a price that had not started yet',
+        body: ['New rack prices take effect at a set hour, 18:00 in this example. A truck that loads at 15:30 still gets the old price. L2 was billed the new one, 6 cents too high.', 'For each load, the query finds the latest posting at or before the loading time. Matching on the date alone would get L2, L3 and L5 mixed up.'],
+        callout: { k: 'key', t: 'Check the time zone. A terminal clock in Ohio and a price feed in UTC are four or five hours apart.' },
+        page: (w) => sheet('One of five loads used the wrong posting', 'Loads against rack postings, $ a gallon', lines({ w, h: 230, x: [18, 80], xt: [[18, '05-04 18:00'], [42, '05-05 18:00'], [66, '05-06 18:00']], y: [2.36, 2.48, [2.36, 2.4, 2.44, 2.48]], fmt: (v) => `$${v.toFixed(2)}`, label: 'Rack postings and loads', series: [{ pts: [[18, 2.4], [42, 2.46], [66, 2.43], [80, 2.43]], step: 1, tone: 'g' }], tags: LOAD.map(([id, at, b]) => { const h = (+at.slice(3, 5) - 4) * 24 + +at.slice(6, 8) + +at.slice(9) / 60, bad = id === 'L2'; return { x: h, y: b, t: id, dot: 1, tone: bad ? 'bad' : '', dy: bad || id === 'L4' ? -11 : 20, dx: bad ? -8 : id === 'L3' ? 8 : 0 }; }) }) + key(['g kl', 'posted price'], ['', 'billed as posted'], ['bad', 'billed at the wrong posting']), 'Invented postings and loads. The axis starts at $2.36.'),
+        data: [{ name: 'loads', cols: ['id', 'loaded_at', 'billed'], rows: LOAD }, { name: 'posting', cols: ['start_at', 'price'], rows: POST }],
+        main: 'WITH m AS (\n  SELECT l.id, l.loaded_at, l.billed,\n    (SELECT p.price FROM posting p\n     WHERE p.start_at <= l.loaded_at\n     ORDER BY p.start_at DESC\n     LIMIT 1) AS posted\n  FROM loads l)\nSELECT id, loaded_at, billed, posted,\n  ROUND(billed - posted, 2) AS diff\nFROM m\nORDER BY id;', hl: [2, 3, 4, 5], result: { cols: ['id', 'loaded_at', 'billed', 'posted', 'diff'], rows: RIGHT } },
+    ] },
   ],
 };

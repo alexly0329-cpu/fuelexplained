@@ -3,7 +3,7 @@ import { LINES, line } from './dmpolines.js';
 import { PO } from './dmdata.js';
 import { columns, flow, grid, num, sheet, tiles } from '../report.js';
 
-// Work. The join logic of the Columbus Diesel Order Monitor, using its own worked example PO585255. Keys come from the City Auditor's published entity diagram.
+// Work. The join logic of the Columbus Diesel Order Monitor, using its own worked example PO585255.
 // The joins use the SQL board (js/board.js) with the real rows of that order; the other steps are report pages (js/report.js).
 const usd = (n) => `$${num(n, 2)}`, cents = (n) => +n.toFixed(2), res = (cols, rows) => ({ cols: cols.split(' '), rows });
 const linesOf = (...pos) => ({ name: 'po_lines', cols: LINES.cols, rows: LINES.rows.filter((r) => pos.includes(r[0])) });
@@ -11,7 +11,7 @@ const poLines = linesOf(PO.id), two = { name: 'po_lines', cols: ['po', 'product'
 const invoices = { name: 'invoices', cols: ['invoice_no', 'po', 'amount'], rows: [[PO.invoice, PO.id, PO.invTotal]] };
 const headers = { name: 'invoices', cols: ['invoice_no', 'header', 'amount'], rows: [[PO.invoice, PO.header, PO.invTotal]] };
 const ledger = { name: 'ledger', cols: ['header', 'amount'], rows: PO.acct.map((a) => [PO.header, a]) };
-const diff = cents(PO.invTotal - PO.total), SQLSRC = 'Source: Columbus City Auditor public exports, as of Nov 5, 2026.';
+const diff = cents(PO.invTotal - PO.total), SQLSRC = 'Data as of Nov 5, 2026.';
 const perOrder = order.map((o) => line.filter((l) => l.po === o.po).length), sizes = [2, 3, 4].map((n) => [n, perOrder.filter((x) => x === n).length]);
 const picks = ['PO545874', 'PO564494', PO.id], isDiesel = (p) => p === 'Diesel tank wagon' || p === 'Diesel transport';
 
@@ -29,7 +29,7 @@ export default {
   steps: [
     { short: 'Three files', tag: 'DATA', views: [
       { name: 'Three files', tone: 'warn', title: 'Three exports, three grains',
-        body: ['The build reads three City Auditor exports for fiscal year 2026: purchase-order lines (one row per line), vendor invoice journals (one row per posted invoice entry) and accounting distributions (one row per ledger line).', `A row means something different in each file. The order file needs ${line.length} rows for ${order.length} orders, because every order carries two to four lines. Joined row to row, the same order would be counted several times.`],
+        body: ['The build reads three exports for fiscal year 2026: purchase-order lines (one row per line), vendor invoice journals (one row per posted invoice entry) and accounting distributions (one row per ledger line).', `A row means something different in each file. The order file needs ${line.length} rows for ${order.length} orders, because every order carries two to four lines. Joined row to row, the same order would be counted several times.`],
         page: (w) => sheet(`${order.length} orders take ${line.length} rows, so a row is not an order`, 'Rows kept for the selected orders in each file, and lines per order',
           tiles([['Purchase orders', order.length, 'what we want to count', 'hot'], ['Order lines', line.length, 'one row per product or tax'], ['Invoices', order.filter((o) => o.invoice_date).length, 'one per matched order'], ['Ledger lines', 926, 'two to four per invoice']])
           + columns({ w, h: 200, label: 'Orders by number of lines', data: sizes.map(([n, c]) => ({ l: `${n} lines`, v: c, t: c, tone: 'g', tip: `${c} orders have ${n} lines` })) }), SQLSRC),
@@ -37,12 +37,12 @@ export default {
     ] },
 
     { short: 'Keys', tag: 'DATA', views: [
-      { name: 'Keys', tone: 'ok', title: 'The Auditor publishes which keys link which records',
-        body: ['The Auditor’s entity diagram lists four relationships. The Monitor’s method note applies two of the keys, shown at the top with the real values for one order.', 'Order lines and invoice journals match on PurchId. Invoice journals connect to accounting distributions through SourceDocumentHeader.'],
+      { name: 'Keys', tone: 'ok', title: 'Fixed keys link the records',
+        body: ['The entity diagram lists four relationships. The Monitor’s method note applies two of the keys, shown at the top with the real values for one order.', 'Order lines and invoice journals match on PurchId. Invoice journals connect to accounting distributions through SourceDocumentHeader.'],
         callout: { k: 'know', t: 'Using the publisher’s own entity diagram, instead of guessing keys from column names, is what makes a join defensible.' },
         page: () => sheet('Two published keys connect all three files', `${PO.id} followed from order to ledger`,
           flow(['The chain the Monitor uses', [['Order lines', `PurchId ${PO.id}`], ['Invoice journal', `PurchId ${PO.id}<br>Header ${PO.header}`], ['Ledger lines', `Header ${PO.header}`]]])
-          + `<div style="height:14px"></div>${grid(['Published relationship', 'Key', 'Used here'], [['Purchase order to order line', 'PurchId', ['Yes', 'yes']], ['Vendor invoice to accounting line', 'SourceDocumentHeader', ['Yes', 'yes']], ['Order line to accounting line', 'SourceDocumentLine', 'Not needed'], ['Vendor invoice to payment', 'LedgerVoucher', 'Payments not loaded']])}`, 'Source: City Auditor Data Hub entity diagram and the Monitor’s method note.') },
+          + `<div style="height:14px"></div>${grid(['Published relationship', 'Key', 'Used here'], [['Purchase order to order line', 'PurchId', ['Yes', 'yes']], ['Vendor invoice to accounting line', 'SourceDocumentHeader', ['Yes', 'yes']], ['Order line to accounting line', 'SourceDocumentLine', 'Not needed'], ['Vendor invoice to payment', 'LedgerVoucher', 'Payments not loaded']])}`, '') },
     ] },
 
     { short: 'PO lines', tag: 'METHOD', views: [
@@ -98,7 +98,7 @@ export default {
       { name: 'Self-check', tone: 'ok', title: 'The build tests itself on one known record',
         body: [`After building, the script checks ${PO.id} against hard-coded values. If any differ, it stops instead of publishing.`, 'A single hand-verified record catches silent changes in the public data or in the code.'],
         callout: { k: 'know', t: 'This “golden record” habit is cheap and one of the best things an analyst can add to a pipeline.' },
-        page: () => sheet('Four known values must match before anything is published', `The golden record test on ${PO.id}`, grid(['Value', 'Expected', 'Built', 'Result'], [['Ordered units', PO.gallons, PO.gallons, ['Match', 'yes']], ['Diesel line', usd(PO.fuel), usd(PO.fuel), ['Match', 'yes']], ['Tax line', usd(PO.tax), usd(PO.tax), ['Match', 'yes']], ['Invoice', usd(PO.invTotal), usd(PO.invTotal), ['Match', 'yes']]]), 'Source: the Monitor’s build script and its verification note.'),
+        page: () => sheet('Four known values must match before anything is published', `The golden record test on ${PO.id}`, grid(['Value', 'Expected', 'Built', 'Result'], [['Ordered units', PO.gallons, PO.gallons, ['Match', 'yes']], ['Diesel line', usd(PO.fuel), usd(PO.fuel), ['Match', 'yes']], ['Tax line', usd(PO.tax), usd(PO.tax), ['Match', 'yes']], ['Invoice', usd(PO.invTotal), usd(PO.invTotal), ['Match', 'yes']]]), ''),
         data: [{ name: 'orders', cols: ['po', 'gallons', 'fuel_usd', 'tax_usd', 'invoice_usd'], rows: order.map((o) => [o.po, o.gallons, o.fuel_usd, o.tax_usd, o.invoice_usd]) }],
         main: `SELECT gallons = ${PO.gallons} AS units_ok,\n       fuel_usd = ${PO.fuel} AS fuel_ok,\n       tax_usd = ${PO.tax} AS tax_ok,\n       invoice_usd = ${PO.invTotal} AS invoice_ok\nFROM orders\nWHERE po = '${PO.id}';`, hl: [1, 2, 3, 4], result: res('units_ok fuel_ok tax_ok invoice_ok', [[1, 1, 1, 1]]) },
     ] },

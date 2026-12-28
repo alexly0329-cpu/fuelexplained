@@ -1,6 +1,6 @@
 import { table, list } from './cards.js';
 
-// Core. Unit descriptions follow the Duke course notes (Additional Refining Processes). The FCC feed note is from Argus. Values in the economics card are ILLUSTRATIVE.
+// Core. Values in the economics card are ILLUSTRATIVE.
 const UNITS = [['Cracker', 'breaks long chains', 'gasoline, diesel'], ['Reformer', 'joins short chains', 'high-octane gasoline'], ['Alkylation', 'upgrades structure', 'high-octane gasoline'], ['Coker', 'cracks residuals', 'fuel oil + solid coke']];
 const HEAVY_IN = 58, PRODUCT_OUT = 92;
 
@@ -37,19 +37,19 @@ export default {
   },
   steps: [
     { short: 'Why convert', tag: 'CONCEPT', title: 'Refineries are tuned to their market', focus: ['cdu', 'us'], flows: [],
-      body: ['A refinery’s goal is to optimize its product mix for regional demand. The course notes contrast the US, which favors gasoline, with Europe, which favors diesel.', 'You can steer the mix by choosing crude: low-viscosity crude carries more natural gasoline (easy but expensive), while heavy crude carries more heavy fuel oil (cheap but demanding to process).'],
+      body: ['A refinery’s goal is to optimize its product mix for regional demand. The US favors gasoline and Europe favors diesel.', 'You can steer the mix by choosing crude: low-viscosity crude carries more natural gasoline (easy but expensive), while heavy crude carries more heavy fuel oil (cheap but demanding to process).'],
       callout: { k: 'key', t: 'Cheap heavy crude only pays off if the refinery owns the units to upgrade it.' } },
     { short: 'Cracker', tag: 'CONCEPT', title: 'The cracker cuts long chains short', focus: ['cdu', 'fcc', 'gas', 'dsl'], flows: ['f-hv', 'f-o1', 'f-o2'],
-      body: ['A cracking unit takes long hydrocarbon chains from heavy fuel oil and cracks them into shorter chains such as gasoline and diesel. The course notes list two types: a visbreaker, which uses high heat and pressure, and the more efficient fluid catalytic cracker (FCC), which uses a fluid solid catalyst.', 'Argus describes a refinery’s FCC as the unit that upgrades naphtha and vacuum gas oil to finished gasoline, which is why its restart mattered when Superior came back after five years of downtime.'], stats: { units: '1' } },
+      body: ['A cracking unit takes long hydrocarbon chains from heavy fuel oil and cracks them into shorter chains such as gasoline and diesel. There are two main types: a visbreaker, which uses high heat and pressure, and the more efficient fluid catalytic cracker (FCC), which uses a fluid solid catalyst.', 'A refinery’s FCC upgrades naphtha and vacuum gas oil to finished gasoline, which is why its restart mattered when Superior came back after five years of downtime.'], stats: { units: '1' } },
     { short: 'Octane', tag: 'CONCEPT', title: 'Reforming and alkylation raise octane', focus: ['cdu', 'ref', 'alk'], flows: ['f-nap', 'f-alk'],
-      body: ['Once you have gasoline molecules, they must perform well in an engine. Octane is that performance: higher octane reduces misfires and allows higher compression.', 'The course notes describe a reformer as the opposite of a cracker. It unifies short, low-quality chains into longer, high-octane gasoline molecules. Alkylation upgrades naphthas from cracking to raise octane.'], stats: { units: '3' } },
+      body: ['Once you have gasoline molecules, they must perform well in an engine. Octane is that performance: higher octane reduces misfires and allows higher compression.', 'A reformer is the opposite of a cracker. It unifies short, low-quality chains into longer, high-octane gasoline molecules. Alkylation upgrades naphthas from cracking to raise octane.'], stats: { units: '3' } },
     { short: 'Coker', tag: 'CONCEPT', title: 'The coker handles the leftovers', focus: ['cdu', 'cok'], flows: ['f-res'],
       body: ['For the heaviest residuals that even a cracker cannot handle, refineries use a coker. It cracks the longest chains into upgradeable fuel oils and leaves a solid, nearly pure carbon residue: petroleum coke, or petcoke.', 'Coke solidifies in large drums and is physically drilled out. It is often sold as fuel for steelmaking.'], stats: { units: '4' } },
     { short: 'Economics', tag: 'NUMBERS', title: 'Cheap in, valuable out', focus: ['cdu', 'fcc', 'cok'], flows: ['f-hv', 'f-res'],
       body: [`Illustration: a heavy barrel costs $${HEAVY_IN} and the products made from it are worth $${PRODUCT_OUT}, a gross gap of $${PRODUCT_OUT - HEAVY_IN} before running costs. These numbers are round teaching figures.`, 'A refinery without conversion units cannot capture that gap; it would be stuck selling mostly heavy, low-value product. This is the logic behind investments that let a refinery run heavy crude.'],
       callout: { k: 'know', t: 'The crack spread, next lesson, is the market’s way of measuring this gap with futures prices.' }, stats: { in: `$${HEAVY_IN}`, out: `$${PRODUCT_OUT}`, gap: `$${PRODUCT_OUT - HEAVY_IN}` } },
     { short: 'Limits', tag: 'PROBLEM', title: 'What conversion cannot do', focus: ['un'], flows: [],
-      body: ['Conversion is not a free lunch: it costs capital, energy and operating effort, and each unit has a capacity limit.', 'The course quiz also flags a common mistake: light naphtha is not converted into diesel. Naphtha goes toward gasoline or petrochemicals, while cracking heavy fractions is what raises the diesel and gasoline yield.'],
+      body: ['Conversion is not a free lunch: it costs capital, energy and operating effort, and each unit has a capacity limit.', 'A common mistake is to think light naphtha is converted into diesel. It is not. Naphtha goes toward gasoline or petrochemicals, while cracking heavy fractions is what raises the diesel and gasoline yield.'],
       callout: { k: 'warn', t: 'Know which direction each unit works: crackers break heavy into light, reformers join light into larger, cokers deal with the very bottom.' } },
   ],
 };

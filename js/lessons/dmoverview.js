@@ -2,7 +2,7 @@ import { DATA, SRC, order, sum } from './dmorders.js';
 import { LINES, line } from './dmpolines.js';
 import { LEGEND, bridge, flow, grid, num, sheet, tiles } from '../report.js';
 
-// Work. A case study of my own project, the Columbus Diesel Order Monitor, an independent portfolio build on public City Auditor records.
+// Work. A case study of my own project, the Columbus Diesel Order Monitor, an independent portfolio build.
 // It is not affiliated with the City of Columbus, any fuel supplier or any employer. Figures are from the Nov 5, 2026 snapshot.
 const matched = order.filter((o) => o.invoice_date), open = order.length - matched.length, rate = (100 * matched.length / order.length).toFixed(1);
 const cents = (n) => +n.toFixed(2), usd = (n) => `$${num(n, 2)}`, K = (n) => `$${num(n / 1000)}K`;
@@ -14,7 +14,7 @@ export default {
   tagline: 'One buyer, one supplier, every diesel order traced from purchase order to invoice. What the project asks, what data it uses and what it refuses to claim.',
   stats: [], legend: LEGEND,
   learn: [
-    { t: 'The question the Monitor answers', at: 0 }, { t: 'Which public sources it uses', at: 1 },
+    { t: 'The question the Monitor answers', at: 0 }, { t: 'Which files it uses', at: 1 },
     { t: 'How the scope is limited to one vendor and diesel lines', at: 2 }, { t: 'The headline numbers and how to read them', at: 3 },
     { t: 'What the project does not claim', at: 4 }, { t: 'Why this is a marketing-operations exercise in disguise', at: 5 },
   ],
@@ -28,11 +28,11 @@ export default {
         data: DATA, main: `SELECT COUNT(*) AS orders,\n       COUNT(invoice_date) AS matched,\n       SUM(invoice_date IS NULL) AS follow_up\nFROM orders;`, hl: [2, 3], result: { cols: ['orders', 'matched', 'follow_up'], rows: [[order.length, matched.length, open]] } },
     ] },
 
-    { short: 'Sources', tag: 'DATA', views: [
-      { name: 'Sources', tone: 'ok', title: 'Three public exports and the documents that frame them',
-        body: ['The numbers come from the City Auditor’s Data Hub: purchase-order lines, vendor invoice journals and accounting distributions for fiscal year 2026.', 'Three documents set the context: bid notice RFQ030275, which estimated about 600,000 gallons a year across three diesel products, Ordinance 1557-2025 (the award), and Ordinance 0324-2026 (the later funding authorization).'],
+    { short: 'The files', tag: 'DATA', views: [
+      { name: 'The files', tone: 'ok', title: 'Three public exports and the documents that frame them',
+        body: ['The Monitor reads three files: purchase-order lines, vendor invoice journals and accounting distributions for fiscal year 2026.', 'Three documents set the context: bid notice RFQ030275, which estimated about 600,000 gallons a year across three diesel products, Ordinance 1557-2025 (the award), and Ordinance 0324-2026 (the later funding authorization).'],
         callout: { k: 'warn', t: 'The public order lines do not name the agreement for each order, so the project never claims a given order was issued under it.' },
-        page: () => sheet('Three files supply every number; three documents only explain them', 'What each source is used for', flow(['Numbers: City Auditor exports, fiscal year 2026', [['Purchase-order lines', 'what was ordered'], ['Invoice journals', 'what was billed'], ['Accounting lines', 'how it was recorded']]], ['Context: bid and council documents', [['Bid RFQ030275', 'about 600,000 gal a year, an estimate'], ['Ordinance 1557-2025', 'the award'], ['Ordinance 0324-2026', 'the later funding']]]), 'Source: Columbus City Auditor Data Hub and Columbus City Council records.') },
+        page: () => sheet('Three files supply every number; three documents only explain them', 'What each file is used for', flow(['Numbers: three exports, fiscal year 2026', [['Purchase-order lines', 'what was ordered'], ['Invoice journals', 'what was billed'], ['Accounting lines', 'how it was recorded']]], ['Context: bid and council documents', [['Bid RFQ030275', 'about 600,000 gal a year, an estimate'], ['Ordinance 1557-2025', 'the award'], ['Ordinance 0324-2026', 'the later funding']]]), '') },
     ] },
 
     { short: 'Scope', tag: 'METHOD', views: [
@@ -57,7 +57,7 @@ export default {
       { name: 'Limits', tone: 'bad', title: 'What the project refuses to claim',
         body: ['The public exports do not include bills of lading, scanned invoices, confirmed delivered gallons or daily proprietary fuel index values. So the Monitor cannot certify a unit price, a shipment volume or billing accuracy. It identifies records for follow-up.', 'No matched order reaches the $25 review threshold. That describes the loaded records. It is not a clean bill of health.'],
         page: () => sheet('The files support two of these five claims', 'What a reader might conclude from the Monitor', grid(['Claim', 'Supported?', 'Record that would prove it'], [
-          ['This many gallons were ordered', ['Yes', 'yes'], 'Purchase-order lines, already loaded'], ['This order has an invoice in the 2026 file', ['Yes', 'yes'], 'Invoice journal, already loaded'], ['The fuel was delivered', ['No', 'no'], 'Bills of lading'], ['The unit price was right', ['No', 'no'], 'Contract terms and a daily fuel index'], ['The invoice was accurate', ['No', 'no'], 'The scanned invoices']]), 'Source: the Monitor’s published method and its list of limits.') },
+          ['This many gallons were ordered', ['Yes', 'yes'], 'Purchase-order lines, already loaded'], ['This order has an invoice in the 2026 file', ['Yes', 'yes'], 'Invoice journal, already loaded'], ['The fuel was delivered', ['No', 'no'], 'Bills of lading'], ['The unit price was right', ['No', 'no'], 'Contract terms and a daily fuel index'], ['The invoice was accurate', ['No', 'no'], 'The scanned invoices']]), '') },
     ] },
 
     { short: 'Why it matters', tag: 'ROLE', views: [

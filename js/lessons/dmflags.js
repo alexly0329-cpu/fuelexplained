@@ -42,7 +42,7 @@ export default {
         body: ['An order with no linked invoice is unmatched in the loaded exports. It is not proven uninvoiced: an invoice may post in another fiscal year or after the export was refreshed.', 'That is why each such record carries the reason “invoice not found in loaded 2026 journal; check adjacent years and source records”, rather than a verdict.'],
         callout: { k: 'warn', t: 'Wording matters. “Not found in this file” and “never billed” are different claims, and only the first one is supported.' },
         page: () => sheet('Only the first of these four sentences is safe to write', `Ways to describe the ${open.length} orders with no linked invoice`, grid(['Sentence', 'Supported?', 'Why'], [
-          ['No invoice was found in the 2026 journal', ['Yes', 'yes'], 'It describes the search that was run'], ['The orders were never invoiced', ['No', 'no'], 'An invoice may sit in another fiscal year'], ['The supplier forgot to bill', ['No', 'no'], 'The file does not record reasons'], ['The city owes this money', ['No', 'no'], 'Payment and delivery records are not loaded']]), 'Source: the Monitor’s review rules.') },
+          ['No invoice was found in the 2026 journal', ['Yes', 'yes'], 'It describes the search that was run'], ['The orders were never invoiced', ['No', 'no'], 'An invoice may sit in another fiscal year'], ['The supplier forgot to bill', ['No', 'no'], 'The file does not record reasons'], ['The city owes this money', ['No', 'no'], 'Payment and delivery records are not loaded']]), '') },
     ] },
 
     { short: 'The 16', tag: 'DATA', views: [

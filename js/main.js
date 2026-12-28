@@ -29,19 +29,32 @@ import dmflags from './lessons/dmflags.js';
 import dmmonths from './lessons/dmmonths.js';
 import dmnext from './lessons/dmnext.js';
 import hedging from './lessons/hedging.js';
+import pricerisk from './lessons/pricerisk.js';
+import hedgeprog from './lessons/hedgeprog.js';
+import currency from './lessons/currency.js';
+import origins from './lessons/origins.js';
+import finding from './lessons/finding.js';
+import drilling from './lessons/drilling.js';
+import declines from './lessons/declines.js';
+import wellmoney from './lessons/wellmoney.js';
+import reserves from './lessons/reserves.js';
+import natgas from './lessons/natgas.js';
+import signals from './lessons/signals.js';
 
 // Add a lesson = import it above and list it in a group below. A lesson with track: 'work' gets the WORK badge and shows under the Work filter.
 const ROLE = [role, tools];                                                // 01 core: the Marketing Operations Data Analyst role and its tools
-const BARREL = [crude, quality, conversion, crack, refineries];          // 02 core: what a refinery does and how it earns money
-const MOVING = [midstream, terminals, prices, hedging, forces, glossary];         // 03 core: how product reaches customers, how it is priced, and the vocabulary
-const MKTOPS = [o2c, breaks, kpis, rootcause];                           // 04 core: the data a marketing-operations analyst owns
-const DESK = [star, dax, sqlmatch, sqladv];                              // 05 core: the analyst's tools
-const WORK = [dmoverview, dmjoin, dmlines, dmflags, dmmonths, dmnext];   // 06 work: case study built on the Columbus Diesel Monitor; every lesson carries track: 'work'
-const LESSONS = [...ROLE, ...BARREL, ...MOVING, ...MKTOPS, ...DESK, ...WORK];
+const WELL = [origins, finding, drilling, declines, wellmoney, reserves, natgas];  // 02 core: how a barrel is found, produced and paid for before it reaches a refinery
+const BARREL = [crude, quality, conversion, crack, refineries];          // 03 core: what a refinery does and how it earns money
+const MOVING = [midstream, terminals, prices, forces, glossary];  // 04 core: how product reaches customers, how it is priced, and the vocabulary
+const RISK = [pricerisk, hedging, hedgeprog, currency];  // 05 core: price and currency risk, the contracts that manage it and the program around them
+const MKTOPS = [o2c, breaks, kpis, rootcause, signals];                           // 06 core: the data a marketing-operations analyst owns
+const DESK = [star, dax, sqlmatch, sqladv];                              // 07 core: the analyst's tools
+const WORK = [dmoverview, dmjoin, dmlines, dmflags, dmmonths, dmnext];   // 08 work: case study built on the Columbus Diesel Monitor; every lesson carries track: 'work'
+const LESSONS = [...ROLE, ...WELL, ...BARREL, ...MOVING, ...RISK, ...MKTOPS, ...DESK, ...WORK];
 const BRAND = 'FUEL / EXPLAINED';
 const TAB_TITLE = 'Fuel Explained';       // browser tab title, the same on every page
 const LANDING = 'role';                   // lesson shown when the page opens without a #/lesson link
-const GROUPS = [['01', 'The role', ROLE], ['02', 'The barrel', BARREL], ['03', 'Moving & pricing', MOVING], ['04', 'Marketing operations data', MKTOPS], ['05', 'Analyst desk', DESK], ['06', 'Work: Diesel Monitor', WORK]];
+const GROUPS = [['01', 'The role', ROLE], ['02', 'Rock to barrel', WELL], ['03', 'The barrel', BARREL], ['04', 'Moving & pricing', MOVING], ['05', 'Risk & hedging', RISK], ['06', 'Marketing operations data', MKTOPS], ['07', 'Analyst desk', DESK], ['08', 'Work: Diesel Monitor', WORK]];
 const SOON = [];
 
 const $ = (s, r = document) => r.querySelector(s);

@@ -1,46 +1,22 @@
-import { table } from './cards.js';
+import { LEGEND, grid, sheet } from '../report.js';
 
-// Core. General industry vocabulary in plain words. Definitions are short on purpose; other lessons show each term in use.
-const G = {
-  sell: [['Rack price', 'posted price at a loading rack'], ['Contract price', 'benchmark plus a differential'], ['Spot price', 'price for a one-off purchase'], ['Differential', 'premium or discount to benchmark']],
-  move: [['Terminal', 'storage site with loading racks'], ['Lifting', 'taking product at the rack'], ['Bill of lading', 'record of what was loaded'], ['Tank wagon', 'small truck; big = transport']],
-  prod: [['ULSD', 'ultra-low-sulfur on-road diesel'], ['RBOB', 'gasoline base before ethanol'], ['Biodiesel blend', 'B5 / B20 = 5% / 20% biodiesel'], ['Winterizer', 'cold-weather diesel additive']],
-  sup: [['Allocation', 'rationing when supply is tight'], ['Branded', 'sold under a brand flag, or not'], ['Throughput', 'volume a site handles'], ['Turnaround', 'planned refinery maintenance']],
-};
-const T = (rows) => table(['term', 'plain words'], rows, { cols: [12, 108], y0: 34, rowH: 26, W: 292 });
+// Core. General industry vocabulary in plain words. `link` marks the lesson that shows the term at work.
+const G = [
+  ['Selling', 'How fuel is priced and sold', 'Four of these are prices. The other four describe the terms around them.', [['Rack price', 'posted price for a truckload at a terminal, before freight and tax', 'prices'], ['Spot price', 'price for delivery now', 'prices'], ['Contract price', 'an index plus an agreed amount', 'prices'], ['Differential', 'the agreed amount above or below the index; also called adder', 'prices'], ['Index', 'a published price that a contract refers to', 'pricerisk'], ['Netback', 'selling price minus the cost of getting the fuel there', 'signals'], ['Lifted volume', 'what a customer actually took', 'signals'], ['Fixed price', 'one price for the whole deal, whatever the market does', 'pricerisk']]],
+  ['Moving', 'How fuel moves and what proves it', 'The bill of lading is the document most disputes come back to.', [['Terminal', 'storage site with loading racks', 'terminals'], ['Lifting', 'loading product at the rack', 'terminals'], ['Bill of lading', 'the record of what was loaded, when and by whom', 'o2c'], ['Transport load', 'a full tanker, about 7,500 to 8,500 gallons', 'dmlines'], ['Tank wagon', 'a small truck that fills a customer’s own tank', 'dmlines'], ['Batch', 'one product’s turn in a shared pipeline', 'midstream'], ['City gate', 'where a gas utility takes over from the pipeline', 'natgas'], ['LNG', 'natural gas cooled until it is liquid', 'natgas']]],
+  ['Products', 'What is being sold', 'Product codes differ between systems. Map them once in a table.', [['ULSD', 'ultra-low-sulfur diesel for road use', 'pricerisk'], ['RBOB', 'gasoline before ethanol is added', 'crack'], ['B20', 'diesel with 20% biodiesel', 'terminals'], ['Winterizer', 'additive that keeps diesel flowing in the cold', 'dmlines'], ['WTI', 'light US crude, priced at Cushing, Oklahoma', 'pricerisk'], ['WCS', 'heavy Canadian crude, priced in Alberta', 'pricerisk'], ['RIN', 'credit that proves renewable fuel was blended', 'crack'], ['BOE', 'barrel of oil equivalent; adds oil and gas together', 'reserves']]],
+  ['Supply', 'How supply is managed', 'These words appear in refinery news. Each one can move your volumes.', [['Turnaround', 'planned refinery shutdown for maintenance', 'signals'], ['Throughput', 'crude processed, in barrels a day', 'refineries'], ['Allocation', 'rationing when supply is short', 'signals'], ['PADD', 'one of five US fuel regions; Ohio is in PADD 2', 'forces'], ['Crack spread', 'product value minus crude cost', 'crack'], ['Market capture', 'margin earned as a share of the benchmark', 'crack'], ['Contango', 'later delivery costs more than now', 'prices'], ['Backwardation', 'later delivery costs less than now', 'prices']]],
+  ['Risk', 'Hedging and currency', 'You will read these in risk reports, even if you never place a trade.', [['Hedge', 'a contract that gains when your main business loses', 'hedging'], ['Futures', 'standard contract on an exchange', 'hedging'], ['Swap', 'exchange a floating price for a fixed one', 'hedging'], ['Option', 'the right, for a fee, to buy or sell at a set price', 'hedging'], ['Basis', 'local price minus the futures price', 'hedging'], ['Hedge ratio', 'share of the exposure that is covered', 'hedgeprog'], ['Exposure', 'volume or money that a price can still change', 'pricerisk'], ['Constant currency', 'growth with the exchange rate held still', 'currency']]],
+  ['Oil and gas', 'Before the refinery', 'Enough to follow an earnings release from start to finish.', [['Upstream', 'finding and producing oil and gas', 'origins'], ['Midstream', 'moving and storing it', 'midstream'], ['Downstream', 'refining and selling it', 'origins'], ['Net pay', 'the rock thickness that holds usable oil', 'wellmoney'], ['Decline rate', 'how fast a well’s output falls', 'declines'], ['Royalty', 'the resource owner’s share', 'wellmoney'], ['Proved reserves', 'volumes with at least 90% probability', 'reserves'], ['Reserve life', 'reserves divided by yearly production', 'reserves']]],
+];
+const LINK = { prices: 'Futures, Spot, Rack and Contract', pricerisk: 'Price Risk', signals: 'Market Signals', terminals: 'Terminals', o2c: 'Order to Cash', dmlines: 'Diesel Monitor lines', midstream: 'Midstream', natgas: 'Natural Gas', crude: 'Crude', crack: 'The Crack Spread', quality: 'Crude quality', reserves: 'Reserves', refineries: 'Refineries', forces: 'Price Forces', hedging: 'Hedging', hedgeprog: 'Hedging program', currency: 'Currency', origins: 'Where oil comes from', declines: 'Declines', wellmoney: 'Well money' };
 
 export default {
   id: 'glossary', group: 'moving', title: 'Fuel Marketing Glossary', icon: 'book', time: 8, level: 'Beginner',
-  tagline: 'Sixteen terms you will hear in fuel marketing, in plain words: how fuel is priced, how it moves, what the products are, and how supply is managed.',
-  stats: [
-    { id: 'a', label: 'Selling terms', icon: 'scale' }, { id: 'b', label: 'Moving terms', icon: 'truck' },
-    { id: 'c', label: 'Product terms', icon: 'droplet' }, { id: 'd', label: 'Supply terms', icon: 'factory' },
-  ],
-  legend: [['#2a9d8f', 'selling'], ['#e8a33a', 'moving'], ['#7c63d0', 'product']],
-  learn: [
-    { t: 'Four ways fuel is priced and sold', at: 0 }, { t: 'Four terms for how fuel moves', at: 1 },
-    { t: 'Four product terms', at: 2 }, { t: 'Four supply-management terms', at: 3 },
-  ],
-  build(s) {
-    s.floor(10, 10, 'cream');
-    s.box('a', 0.8, 1.2, 0, 2.0, 2.0, 1.0, 'teal', { label: { t: 'selling', icon: 'scale' } });
-    s.box('b', 4.0, 1.2, 0, 2.0, 2.0, 1.0, 'yellow', { from: 1, label: { t: 'moving', icon: 'truck' } });
-    s.box('c', 7.0, 1.8, 0, 1.6, 1.6, 0.9, 'violet', { from: 2, label: { t: 'products', icon: 'droplet' } });
-    s.box('d', 4.4, 5.6, 0, 2.4, 2.0, 1.1, 'steel', { from: 3, label: { t: 'supply', icon: 'factory' } });
-    s.card('ga', 'SELLING', T(G.sell), { w: 300, h: 154, from: 0, until: 0 });
-    s.card('gb', 'MOVING', T(G.move), { w: 300, h: 154, from: 1, until: 1 });
-    s.card('gc', 'PRODUCTS', T(G.prod), { w: 300, h: 154, from: 2, until: 2 });
-    s.card('gd', 'SUPPLY', T(G.sup), { w: 300, h: 154, from: 3, until: 3 });
-  },
-  steps: [
-    { short: 'Selling', tag: 'CONCEPT', title: 'How fuel is priced and sold', focus: ['a', 'ga'], flows: [], stats: { a: '4 terms' },
-      body: ['A rack price is the posted price at a terminal’s loading rack. A contract price is an agreed formula, commonly a benchmark plus a differential, which is just a premium or discount. A spot price is for a one-off purchase today.', 'The Rack, Contract and Spot lessons in Moving & pricing show each with numbers.'] },
-    { short: 'Moving', tag: 'CONCEPT', title: 'How fuel moves', focus: ['b', 'gb'], flows: [], stats: { b: '4 terms' },
-      body: ['Product leaves a terminal when a customer lifts it at the rack, and a bill of lading records what was loaded. A transport load is a full-size tanker; a tank wagon is a smaller truck that delivers to a customer’s own tank.', 'Both words appear on the Diesel Monitor’s order lines, which is why the Monitor counts gallons from lines of those two kinds.'] },
-    { short: 'Products', tag: 'CONCEPT', title: 'Product terms', focus: ['c', 'gc'], flows: [], stats: { c: '4 terms' },
-      body: ['ULSD is the ultra-low-sulfur diesel grade sold for on-road use. RBOB is the gasoline base that ethanol is blended into. B5 and B20 mean diesel blended with 5% or 20% biodiesel, and a winterizer is an additive that helps diesel flow in the cold.', 'Biodiesel and winterizer lines appear on the Diesel Monitor’s purchase orders; the Taxes, Blends and Add-ons lesson counts them.'] },
-    { short: 'Supply', tag: 'CONCEPT', title: 'Supply-management terms', focus: ['d', 'gd'], flows: [], stats: { d: '4 terms' },
-      body: ['Allocation is how a supplier rations product when supply is tight, often based on a customer’s past volumes. Branded product is sold under a brand flag and unbranded without one. Throughput is the volume a refinery or terminal handles, and a turnaround is a planned maintenance shutdown.', 'These terms explain a lot of news about refineries: a turnaround can tighten supply and move prices even when demand is steady.'],
-      callout: { k: 'know', t: 'Use a term only when you can say it in plain words. Interviewers notice the difference immediately.' } },
-  ],
+  tagline: `${G.length * 8} terms from fuel marketing, hedging and oil and gas in plain words, each with a link to the lesson that uses it.`,
+  stats: [], legend: LEGEND,
+  learn: G.map(([, t], i) => ({ t, at: i })),
+  steps: G.map(([short, title, line, rows], i) => ({ short, tag: 'CONCEPT', views: [{ name: short, tone: 'ok', title,
+    body: [line, 'Click a lesson name to see the term in use.'], ...(i ? {} : { callout: { k: 'know', t: 'Use a term only when you can say it in plain words.' } }),
+    page: () => sheet(title, 'Term, plain words and where to see it', grid(['Term', 'In plain words', 'Lesson'], rows.map(([t, d, l]) => [`<b>${t}</b>`, d, `<a href="#/${l}/">${LINK[l]}</a>`])), 'General industry vocabulary. Companies may use a term slightly differently, so check the contract.') }] })),
 };

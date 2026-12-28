@@ -1,10 +1,9 @@
 import { list, table, code } from './cards.js';
 
 // Core. Tool families are described by what they are for, in general terms. Nothing here claims how any employer uses them.
-// The public data sources step follows the data-sources session of the GDS Electricity Markets Bootcamp agenda, applied to fuel; EIA, CME and CFTC are named in FERC's 2024 Energy Primer.
 export default {
   id: 'tools', group: 'role', title: 'The Analyst Toolbox: ETL, BI and Automation', icon: 'layers', time: 11, level: 'Beginner',
-  tagline: 'What ETL means and what each tool in the posting is for, grouped by job, with the Diesel Monitor as the worked example of one pipeline.',
+  tagline: 'What ETL means and what each tool is for, grouped by job, with the Diesel Monitor as the worked example of one pipeline.',
   stats: [
     { id: 'e', label: 'Extract', icon: 'download' }, { id: 't', label: 'Transform', icon: 'filter' },
     { id: 'l', label: 'Load', icon: 'database' }, { id: 'r', label: 'Report', icon: 'chart' },
@@ -29,21 +28,21 @@ export default {
     s.card('cetl', 'ETL', list([['Extract', 'pull from source systems'], ['Transform', 'clean, join, define'], ['Load', 'write to a model']], { gap: 36 }), { w: 300, h: 140, from: 0, until: 0 });
     s.card('ex', 'WORKED EXAMPLE', code(['Diesel Monitor pipeline', '', 'extract    3 public CSV exports', 'transform  SQL joins on PurchId,', '           SourceDocumentHeader', 'load       data.json for the site', 'report     static dashboard'], { y0: 38, gap: 15 }), { w: 300, h: 148, from: 1, until: 1 });
     s.card('cbi', 'BI TOOLS', table(['tool', 'known for'], [['Power BI', 'DAX, Microsoft stack'], ['Tableau', 'visual exploration'], ['Spotfire', 'interactive analytics']], { cols: [12, 90], y0: 34, rowH: 26, W: 292 }), { w: 300, h: 130, from: 2, until: 2 });
-    s.card('ent', 'ENTERPRISE REPORTING', table(['tool', 'known for'], [['SSRS', 'paginated, scheduled'], ['BusinessObjects', 'SAP reporting layer'], ['Excel', 'pivot tables, models']], { cols: [12, 100], y0: 34, rowH: 26, W: 292 }), { w: 300, h: 130, from: 3, until: 3 });
+    s.card('ent', 'ENTERPRISE REPORTING', table(['tool', 'known for'], [['SSRS', 'paginated, scheduled'], ['BusinessObjects', 'SAP reporting layer'], ['ACL', 'audit tests on data'], ['Excel', 'pivot tables, models']], { cols: [12, 100], y0: 34, rowH: 23, W: 292 }), { w: 300, h: 138, from: 3, until: 3 });
     s.card('aut', 'AUTOMATION', table(['tool', 'known for'], [['Alteryx', 'visual data workflows'], ['UiPath', 'robotic process automation'], ['PowerShell, VBScript', 'Windows scripting']], { cols: [12, 120], y0: 34, rowH: 26, W: 292 }), { w: 300, h: 130, from: 4, until: 4 });
     s.card('pub', 'PUBLIC FUEL DATA', table(['source', 'what', 'cost'], [['EIA', 'stocks, runs, sales', 'free'], ['CME', 'futures settlements', 'free'], ['CFTC', 'trader positions', 'free'], ['OPIS, Argus', 'rack, spot prices', 'paid']], { cols: [12, 100, 240], y0: 34, rowH: 22, W: 292 }), { w: 300, h: 140, from: 6, until: 6 });
     s.card('map', 'IF YOU HAVE NOT USED IT', list([['Name the family', 'prep, BI, automation'], ['Name your tool', 'SQL, Python, Power BI'], ['Say the idea', 'same steps, new screen']], { gap: 36 }), { w: 300, h: 140, from: 5, until: 5 });
   },
   steps: [
     { short: 'ETL', tag: 'CONCEPT', title: 'ETL is extract, transform, load', focus: ['src', 'etl', 'cetl'], flows: ['a'], stats: { e: 'pull', t: 'clean, join', l: 'store', r: 'show' },
-      body: ['Every reporting job follows the same loop: extract data from source systems, transform it (clean, join, define), load it into a model, and report from that model. “ETL” is the name for the first three steps.', 'The tools in the posting are different ways to do one of these four steps. Once you can place a tool in the loop, you can talk about it without having used it.'] },
+      body: ['Every reporting job follows the same loop: extract data from source systems, transform it (clean, join, define), load it into a model, and report from that model. “ETL” is the name for the first three steps.', 'These tools are different ways to do one of these four steps. Once you can place a tool in the loop, you can talk about it without having used it.'] },
     { short: 'E, T, L', tag: 'METHOD', title: 'The loop on a real pipeline', focus: ['src', 'etl', 'db', 'ex'], flows: ['a', 'b'],
       body: ['The Diesel Monitor is a small ETL pipeline. It extracts three public CSV exports, transforms them with SQL joins on the published keys, loads the result into a data file, and reports from that file in a static dashboard.', 'Work lessons on the joins and flags show each step with real records.'],
       callout: { k: 'know', t: 'Most of the effort is in transform: definitions, joins and checks, not in drawing the chart.' } },
     { short: 'BI tools', tag: 'CONCEPT', title: 'BI tools: Power BI, Tableau, Spotfire', focus: ['db', 'bi', 'cbi'], flows: ['c'],
       body: ['These tools connect to a data model and let people explore it with charts and filters. Power BI has DAX measures and ties into the Microsoft stack, Tableau is known for visual exploration, and Spotfire for interactive analytics. The ideas carry across all three: a model, measures, filters and a refresh.', 'If you know star schemas, measures versus calculated columns and scheduled refresh, you can describe any of them. The lessons in the Analyst desk group cover those.'] },
     { short: 'Reports', tag: 'CONCEPT', title: 'Paginated and enterprise reporting', focus: ['bi', 'ent'], flows: [],
-      body: ['Some reporting is not exploratory. SSRS is Microsoft’s tool for fixed-layout, paginated reports that run on a schedule, and SAP BusinessObjects is a reporting layer over enterprise data. Excel with PivotTables sits underneath nearly all of it.', 'The difference to remember: a dashboard invites questions, a paginated report answers a known one the same way every time.'] },
+      body: ['Some reporting is not exploratory. SSRS is Microsoft’s tool for fixed-layout, paginated reports that run on a schedule, and SAP BusinessObjects is a reporting layer over enterprise data. ACL, now part of Diligent, is an audit tool that tests a whole table for duplicates, gaps and odd values. Excel with PivotTables sits underneath nearly all of it.', 'The difference to remember: a dashboard invites questions, a paginated report answers a known one the same way every time.'] },
     { short: 'Automation', tag: 'CONCEPT', title: 'Automation: Alteryx, UiPath, scripts', focus: ['auto', 'aut'], flows: [],
       body: ['Alteryx builds data-preparation workflows visually, so repeated clean-and-join steps become a saved flow. UiPath is robotic process automation, which drives screens and files the way a person would. PowerShell and VBScript are scripting languages used on Windows for file and job automation.', 'All three exist to remove a repeated manual step. The question to ask about any task is: how often does it run, and what happens when it breaks?'] },
     { short: 'Mapping', tag: 'ROLE', title: 'Mapping what you know to what you do not', focus: ['src', 'etl', 'bi', 'map'], flows: [],

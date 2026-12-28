@@ -1,6 +1,6 @@
 // The 348 real orders in the public Columbus Diesel Order Monitor snapshot (data as of Nov 5, 2026), cut down to the columns the Work lessons chart.
 // ledger_tax_usd is what remains of the invoice's ledger lines once every non-tax order line is matched to the cent; all 332 matched orders allow it.
-// Source: github.com/alexly0329-cpu/cmh_diesel_monitor, site/data.json. Public City Auditor records; a null invoice means none was found in the loaded 2026 journal.
+// A null invoice means none was found in the loaded 2026 journal.
 export const ORDERS = {
   name: 'orders', cols: ['po', 'listed_date', 'mode', 'gallons', 'fuel_usd', 'total_usd', 'invoice_date', 'invoice_usd', 'tax_line', 'tax_usd', 'ledger_tax_usd'],
   rows: [
@@ -360,4 +360,4 @@ export const order = ORDERS.rows.map((r) => Object.fromEntries(ORDERS.cols.map((
 export const sum = (rows, k) => rows.reduce((a, o) => a + o[k], 0);
 export const inMonth = (i, rows = order) => rows.filter((o) => +o.listed_date.slice(5, 7) === i + 1);
 export const days = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5;
-export const SRC = 'Source: Columbus City Auditor public exports, as of Nov 5, 2026. Diesel orders from one supplier.';
+export const SRC = 'Data as of Nov 5, 2026. Diesel orders from one supplier.';

@@ -4,7 +4,7 @@ An interactive, plain-English study site on refined fuel and the data work behin
 
 It is the sister site of GRID / EXPLAINED and uses the same template: isometric scenes, a step-by-step stepper, a Knowledge Check, a lesson menu, search (Cmd/Ctrl + K) and light and dark themes. The colour is light burgundy with white action buttons.
 
-The site contains no names and no inside claims.
+The site makes no inside claims. GasExample Company is a stand-in name: its figures, sites and deals come from a real oil company’s public reports up to the third quarter of 2026. Other companies are named as they appear in public sources.
 
 ## Menu (38 lessons)
 

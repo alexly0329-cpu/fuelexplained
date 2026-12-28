@@ -34,7 +34,7 @@ const OUT = [['Christina Lake', 381], ['Foster Creek', 248], ['Lloydminster', 13
 
 export default {
   id: 'drilling', group: 'well', title: 'Drill, Case, Complete', icon: 'tower', time: 16, level: 'Intermediate',
-  tagline: 'How a hole in the ground becomes a producing well: mud, steel, cement, fracturing, and the steam-driven pairs that produce Cenovus’s oil sands.',
+  tagline: 'How a hole in the ground becomes a producing well: mud, steel, cement, fracturing, and the steam-driven pairs that produce GasExample Company’s oil sands.',
   stats: [], legend: LEGEND,
   learn: [{ t: 'What drilling mud does', at: 0 }, { t: 'Why casing is set in layers', at: 1 }, { t: 'How to decide at the casing point', at: 2 }, { t: 'What horizontal drilling and fracturing add', at: 3 }, { t: 'How SAGD works', at: 4 }, { t: 'Ratio of sums against average of ratios', at: 5 }],
   steps: [
@@ -64,8 +64,8 @@ export default {
         page: (w) => sheet('Fracturing fluid is 99.5% water and sand', 'Typical mix by share of the fluid', stacks({ w, bh: 70, label: 'Fracturing fluid mix', rows: [{ parts: [{ v: 90, t: '90%', n: 'water', tone: '' }, { v: 9.5, t: '9.5%', n: 'sand', tone: 'r2' }, { v: 0.5, t: '0.5%', n: 'chemicals', tone: 'bad' }] }] }) + tiles([['Water', '90%', 'carries the pressure', 'hot'], ['Sand', '9.5%', 'props the cracks open'], ['Chemicals', '0.5%', 'the thin red line on the right', 'bad'], ['Vertical wells replaced', 'up to 30', 'by one horizontal well']]), '') },
     ] },
     { short: 'SAGD', tag: 'CASE', views: [
-      { name: 'Steam pair', tone: 'ok', title: 'Cenovus melts its oil out with paired wells',
-        body: ['Bitumen is too thick to flow, and Cenovus’s deposits are too deep to mine. Steam-assisted gravity drainage uses two horizontal wells, one a few metres above the other.', 'Steam from the upper well heats the sand. The bitumen thins and drains by gravity into the lower well, which pumps it up. Foster Creek was one of the first commercial projects to use the method, in 2001.'],
+      { name: 'Steam pair', tone: 'ok', title: 'GasExample Company melts its oil out with paired wells',
+        body: ['Bitumen is too thick to flow, and GasExample Company’s deposits are too deep to mine. Steam-assisted gravity drainage uses two horizontal wells, one a few metres above the other.', 'Steam from the upper well heats the sand. The bitumen thins and drains by gravity into the lower well, which pumps it up. Foster Creek was one of the first commercial projects to use the method, in 2001.'],
         callout: { k: 'know', t: 'Making steam burns natural gas, so gas prices are a cost of producing oil sands. That link comes back in the hedging step of Market Signals.' },
         page: () => sheet('Steam goes in the top well, bitumen comes out of the bottom one', 'Cross-section of one well pair, not to scale', split(sagd, [['Steam plant', 'Boils treated water, usually with natural gas.'], ['Steam chamber', 'Grows upward and outward as the sand heats.'], ['Injector well', 'The upper well, in red.'], ['Producer well', 'Collects the bitumen and hot water that drain down.']]), '') },
       { name: 'Where it comes from', tone: 'ok', title: 'Two sites supply three quarters of it',

@@ -289,3 +289,4 @@ h1{margin:0;font-size:clamp(34px,3.6vw,54px);line-height:1.03;font-weight:400;le
 .chip.s,.tag.METHOD,.lesson-link.cur,.seg button[aria-pressed=true],.sbx-chip.on,.dot.cur i,.acc.inner[open]>summary,.btn.primary,.cbtn.play{box-shadow:inset 0 0 0 1.5px #2b1218}
 :root[data-theme=dark] .tag.CASE{box-shadow:none}
 #drawer .brand i{background:#8b2f45}:root[data-theme=dark] #drawer .brand i{background:#ffffff}
+.drawer .disclaimer{margin:26px 0 0;font-size:12px;line-height:1.5;color:var(--muted)}

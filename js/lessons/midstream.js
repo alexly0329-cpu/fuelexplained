@@ -16,7 +16,7 @@ export default {
     { t: 'Upstream, midstream and downstream', at: 0 }, { t: 'Transmission versus distribution pipelines', at: 1 },
     { t: 'How different fuels share one pipeline', at: 2 }, { t: 'What a pig does', at: 3 },
     { t: 'Short-term and long-term storage', at: 4 }, { t: 'Why big tankers use lightering', at: 5 },
-    { t: 'How Cenovus’s Ohio product reaches its markets', at: 6 },
+    { t: 'How GasExample Company’s Ohio product reaches its markets', at: 6 },
   ],
   build(s) {
     s.floor(10, 10, 'concrete');
@@ -51,8 +51,8 @@ export default {
       body: ['Short-term storage is above-ground tanks at refineries and interchange points such as Cushing, Oklahoma, a major trading hub. Long-term storage is the Strategic Petroleum Reserve, held in hollowed-out salt domes along the Gulf Coast as an emergency supply.', 'Total US storage capacity is about 730 million barrels.'], stats: { stor: '730' } },
     { short: 'Ships', tag: 'CONCEPT', title: 'Tankers and lightering', focus: ['ship'], flows: [],
       body: ['An ultra large crude carrier can hold about 3 million barrels, roughly a day of Brazil’s consumption. These ships are often too deep for harbors.', 'In lightering, the giant tanker anchors offshore and smaller vessels carry the crude to shore.'] },
-    { short: 'Ohio modes', tag: 'CONCEPT', title: 'How Cenovus product reaches customers', focus: ['ref', 'rail', 'trk', 'mode'], flows: ['f-dis', 'f-rail'],
-      body: ['Cenovus says its refined products move by pipeline and rail car to primary markets in Ohio, Illinois, Indiana, Pennsylvania and southern Michigan. From a terminal, trucks make the last miles.', 'Each mode produces its own paperwork and data: batch tickets for pipelines, car numbers for rail and bills of lading for trucks. The next lesson looks at the terminal where it all meets customers.'],
+    { short: 'Ohio modes', tag: 'CONCEPT', title: 'How GasExample Company product reaches customers', focus: ['ref', 'rail', 'trk', 'mode'], flows: ['f-dis', 'f-rail'],
+      body: ['GasExample Company says its refined products move by pipeline and rail car to primary markets in Ohio, Illinois, Indiana, Pennsylvania and southern Michigan. From a terminal, trucks make the last miles.', 'Each mode produces its own paperwork and data: batch tickets for pipelines, car numbers for rail and bills of lading for trucks. The next lesson looks at the terminal where it all meets customers.'],
       callout: { k: 'know', t: 'This is a general summary. It says nothing about the systems behind it.' } },
   ],
 };

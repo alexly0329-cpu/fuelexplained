@@ -2,7 +2,7 @@ import { LEGEND, art, columns, flow, grid, hbars, key, num, panels, pin, sheet, 
 
 // Core. Production by segment is for Q3 2026. The crude receipts in the last step are INVENTED. tests/lessons.test.mjs runs every query.
 const half = (w) => (w > 500 ? (w - 28) / 2 : w);
-const CVE = 'Before royalties. MBOE/d = thousand barrels of oil equivalent a day.';
+const NOTE_BOE = 'Before royalties. MBOE/d = thousand barrels of oil equivalent a day.';
 
 // A dome of rock layers with oil and gas trapped at the top.
 const dome = (dy, h) => `M0,${190 + dy}C90,${186 + dy} 130,${90 + dy} 220,${90 + dy}S350,${186 + dy} 440,${190 + dy}V${h}H0z`;
@@ -37,9 +37,9 @@ const simple = +((sum((r) => r[2])) / 3).toFixed(1), blend = +(141.5 / (sum((r) 
 
 export default {
   id: 'origins', group: 'well', title: 'Where Oil and Gas Come From', icon: 'mountain', time: 14, level: 'Beginner',
-  tagline: 'The rock story behind every barrel: what has to line up underground, why depth decides oil or gas, and why Cenovus’s barrels are heavy.',
+  tagline: 'The rock story behind every barrel: what has to line up underground, why depth decides oil or gas, and why GasExample Company’s barrels are heavy.',
   stats: [], legend: LEGEND,
-  learn: [{ t: 'The six parts of a petroleum system', at: 0 }, { t: 'Why depth decides oil or gas', at: 1 }, { t: 'Porosity against permeability', at: 2 }, { t: 'What makes a resource unconventional', at: 3 }, { t: 'Why most Cenovus barrels are heavy', at: 4 }, { t: 'How to average crude quality correctly', at: 5 }],
+  learn: [{ t: 'The six parts of a petroleum system', at: 0 }, { t: 'Why depth decides oil or gas', at: 1 }, { t: 'Porosity against permeability', at: 2 }, { t: 'What makes a resource unconventional', at: 3 }, { t: 'Why most GasExample Company barrels are heavy', at: 4 }, { t: 'How to average crude quality correctly', at: 5 }],
   steps: [
     { short: 'Six parts', tag: 'CONCEPT', views: [
       { name: 'The trap', tone: 'ok', title: 'Six things have to line up underground',
@@ -71,11 +71,11 @@ export default {
         callout: { k: 'warn', t: 'Never put a 2015 break-even next to a 2026 price without saying so. Costs, technology and exchange rates all moved in between.' },
         page: (w) => sheet('US firms said they need about $66 a barrel to drill in 2026', 'WTI price needed to profitably drill or produce, US dollars a barrel', key(['', 'US producers, first quarter 2026'], ['g', 'estimates, 2015']) + hbars({ w, lw: 180, label: 'Break-even prices', rows: COST.map(([l, v, tone, t]) => ({ l, v, t: t || `$${v}`, tone })) }), 'The two sets are not measured the same way.') },
     ] },
-    { short: 'Cenovus', tag: 'CASE', views: [
-      { name: 'What it produces', tone: 'ok', title: 'Four of every five Cenovus barrels are oil sands',
-        body: ['Cenovus reported record output of 1,023.5 thousand barrels of oil equivalent a day in the third quarter of 2026. Oil sands made up 833 of that.', 'Bitumen is heavy and sour, so it sells at a discount to light crude. A company that also owns refineries able to run heavy crude can earn part of that discount back, which is why the refining and marketing side exists next to the wells.'],
+    { short: 'GasExample', tag: 'CASE', views: [
+      { name: 'What it produces', tone: 'ok', title: 'Four of every five GasExample Company barrels are oil sands',
+        body: ['GasExample Company reported record output of 1,023.5 thousand barrels of oil equivalent a day in the third quarter of 2026. Oil sands made up 833 of that.', 'Bitumen is heavy and sour, so it sells at a discount to light crude. A company that also owns refineries able to run heavy crude can earn part of that discount back, which is why the refining and marketing side exists next to the wells.'],
         callout: { k: 'know', t: '“Oil equivalent” converts natural gas into barrels at 6 thousand cubic feet to 1 barrel. It is an energy conversion and says nothing about value.' },
-        page: (w) => sheet('Oil sands are 81% of what Cenovus produces', 'Upstream production, third quarter 2026, MBOE/d', tiles([['Total production', num(TOTAL, 1), 'a company record'], ['Oil sands', '833', `${Math.round(83300 / TOTAL)}% of the total`, 'hot'], ['Christina Lake', '381', 'thousand bbl/d of bitumen'], ['Foster Creek', '248', 'thousand bbl/d of bitumen']]) + stacks({ w, label: 'Production by segment', rows: [{ parts: SEG.map(([n, v], i) => ({ v, t: num(v), n, tone: i ? 'g' : '' })) }] }), CVE) },
+        page: (w) => sheet('Oil sands are 81% of what GasExample Company produces', 'Upstream production, third quarter 2026, MBOE/d', tiles([['Total production', num(TOTAL, 1), 'a company record'], ['Oil sands', '833', `${Math.round(83300 / TOTAL)}% of the total`, 'hot'], ['Christina Lake', '381', 'thousand bbl/d of bitumen'], ['Foster Creek', '248', 'thousand bbl/d of bitumen']]) + stacks({ w, label: 'Production by segment', rows: [{ parts: SEG.map(([n, v], i) => ({ v, t: num(v), n, tone: i ? 'g' : '' })) }] }), NOTE_BOE) },
       { name: 'Field to pump', tone: 'ok', title: 'The rock at one end sets the job at the other',
         body: ['Follow one barrel. Bitumen comes up in Alberta, is thinned so that it can travel, moves by pipeline, is refined, and leaves an Ohio terminal as gasoline or diesel.', 'A Marketing Operations Data Analyst works at the last two boxes. The earlier boxes explain why cost, supply and product mix change underneath the numbers.'],
         page: () => sheet('One barrel, from Alberta rock to an Ohio invoice', 'The chain in general terms; no company data', flow(['Upstream and midstream', [['Oil sands', 'steam loosens bitumen'], ['Blend', 'diluent thins it for the pipe'], ['Pipeline', 'weeks in transit']]], ['Downstream', [['Refinery', 'Lima, Toledo, Superior'], ['Terminal', 'tank, additive, truck rack'], ['Customer', 'order, load, invoice, payment']]]), '') },

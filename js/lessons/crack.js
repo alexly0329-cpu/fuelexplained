@@ -19,7 +19,7 @@ export default {
   id: 'crack', group: 'barrel', title: 'The Crack Spread', icon: 'chart', time: 18, level: 'Intermediate',
   tagline: 'One number for refining margin: what two barrels of gasoline and one of diesel are worth, minus the three barrels of crude it took to make them. Then how a real company measures itself against it.',
   stats: [], legend: LEGEND,
-  learn: [{ t: 'Why refiners watch a spread', at: 0 }, { t: 'Which ratio to use', at: 1 }, { t: 'Why prices are multiplied by 42', at: 2 }, { t: 'How to calculate a 3-2-1 spread', at: 3 }, { t: 'What widens and squeezes it', at: 4 }, { t: 'How Cenovus reports market capture', at: 5 }, { t: 'What the spread leaves out', at: 6 }, { t: 'How to build a daily spread in SQL', at: 7 }],
+  learn: [{ t: 'Why refiners watch a spread', at: 0 }, { t: 'Which ratio to use', at: 1 }, { t: 'Why prices are multiplied by 42', at: 2 }, { t: 'How to calculate a 3-2-1 spread', at: 3 }, { t: 'What widens and squeezes it', at: 4 }, { t: 'How GasExample Company reports market capture', at: 5 }, { t: 'What the spread leaves out', at: 6 }, { t: 'How to build a daily spread in SQL', at: 7 }],
   steps: [
     { short: 'Why a spread', tag: 'CONCEPT', views: [
       { name: 'In and out', tone: 'ok', title: 'A refiner earns the gap between crude and fuel',
@@ -55,8 +55,8 @@ export default {
         page: (w) => sheet('A crude rise hurts the spread more than a gasoline rise helps it', `Change in the ${c2(ONE)} spread when one price rises 10%`, hbars({ w, lw: 140, rh: 40, label: 'Sensitivity of the spread', rows: MOVE.map(([l, v]) => ({ l, v: r2(v), t: `${v > 0 ? '+' : '−'}$${Math.abs(v).toFixed(2)}`, tone: v < 0 ? 'bad' : l[0] === 'A' ? 'g' : '' })) }), 'Calculated from the invented prices in this lesson.') },
     ] },
     { short: 'Market capture', tag: 'CASE', views: [
-      { name: 'Cenovus Q3 2026', tone: 'ok', title: 'Cenovus kept 88% of the benchmark margin, up from 67%',
-        body: ['Market capture divides the margin a refinery earned by the benchmark spread in its region. Cenovus weights the Chicago 3-2-1 at 88% and Group 3 at 12%, takes off the cost of RINs, and converts to Canadian dollars.', `Rebuilding the third-quarter benchmark from its inputs gives C${c2(CAP[1][6])} a barrel. The adjusted margin was C$55.52, so capture comes to ${CAP[1][7]}%.`],
+      { name: 'GasExample Q3 2026', tone: 'ok', title: 'GasExample Company kept 88% of the benchmark margin, up from 67%',
+        body: ['Market capture divides the margin a refinery earned by the benchmark spread in its region. GasExample Company weights the Chicago 3-2-1 at 88% and Group 3 at 12%, takes off the cost of RINs, and converts to Canadian dollars.', `Rebuilding the third-quarter benchmark from its inputs gives C${c2(CAP[1][6])} a barrel. The adjusted margin was C$55.52, so capture comes to ${CAP[1][7]}%.`],
         callout: { k: 'warn', t: 'RINs are credits that prove renewable fuel was blended. Small-refinery exemptions lifted this quarter’s result. Capture would have been about 7% lower without them.' },
         page: (w) => sheet('Better capture and a wider benchmark both lifted the margin', 'Adjusted refining margin against the benchmark, C$ a barrel', columns({ w, h: 260, fmt: (v) => `$${num(v)}`, label: 'Margin and benchmark by quarter', data: CAP.flatMap((r) => [[`${r[0]} benchmark`, r[6], 'g'], [`${r[0]} earned`, r[1], '']]).map(([l, v, tone]) => ({ l: w > 500 ? l : l.replace('benchmark', 'bench.'), v, t: c2(v), tone })) }) + tiles([['Capture Q2', `${CAP[0][7]}%`, '29.83 ÷ 44.47'], ['Capture Q3', `${CAP[1][7]}%`, `55.52 ÷ ${CAP[1][6]}`, 'hot'], ['Chicago 3-2-1', '46.54 to 59.43', 'US$ a barrel'], ['US$ per C$', '0.723 to 0.715', 'average rate']]), 'The benchmark is recalculated here from its inputs; rounding can move it by a few cents.'),
         data: [{ name: 'q', cols: ['qtr', 'margin', 'chicago', 'group3', 'rins', 'usd_cad'], rows: CAP.map((r) => r.slice(0, 6)) }],

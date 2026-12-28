@@ -51,8 +51,8 @@ export default {
     { short: 'Differentials', tag: 'NUMBERS', title: 'Price = benchmark plus or minus a differential', focus: ['dif'], flows: [],
       body: ['A differential is the gap between a crude and its benchmark. In the illustration, a heavy sour crude sells $12 below a $70 benchmark.', 'The gap is not fixed. In 2017 the premium for WTI over heavy Western Canadian Select in the Midwest narrowed from $13 a barrel in March to $10 in August.'],
       callout: { k: 'know', t: 'All dollar figures in this scene are round teaching numbers. For live differentials, use current market data.' }, stats: { disc: `-$${PRICE.bench - PRICE.heavy}` } },
-    { short: 'Cenovus', tag: 'CONCEPT', title: 'Why heavy crude matters in Ohio and Wisconsin', focus: ['hv', 'ref'], flows: ['f-hv'],
-      body: ['Canada is the largest foreign supplier: it provided more than 51% of US crude and product imports in 2021. Cenovus’s Toledo and Superior refineries usually run Canadian heavy crude, and a narrowing light-heavy price gap can reduce refinery profit.', 'A 2019 project at Lima gave that refinery the flexibility to switch between light and heavy feedstock. The next lessons show how a refinery turns cheap heavy barrels into valuable fuel.'],
+    { short: 'GasExample', tag: 'CONCEPT', title: 'Why heavy crude matters in Ohio and Wisconsin', focus: ['hv', 'ref'], flows: ['f-hv'],
+      body: ['Canada is the largest foreign supplier: it provided more than 51% of US crude and product imports in 2021. GasExample Company’s Toledo and Superior refineries usually run Canadian heavy crude, and a narrowing light-heavy price gap can reduce refinery profit.', 'A 2019 project at Lima gave that refinery the flexibility to switch between light and heavy feedstock. The next lessons show how a refinery turns cheap heavy barrels into valuable fuel.'],
       callout: { k: 'key', t: 'A refinery that can process heavy, sour crude earns the discount. A refinery that cannot must buy the expensive barrel.' } },
   ],
 };

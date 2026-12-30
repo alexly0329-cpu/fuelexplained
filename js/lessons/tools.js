@@ -13,7 +13,7 @@ export default {
     { t: 'What ETL means in one picture', at: 0 }, { t: 'What extract, transform and load each do', at: 1 },
     { t: 'What BI tools are for and how they differ', at: 2 }, { t: 'When paginated and enterprise reports fit', at: 3 },
     { t: 'What automation tools add', at: 4 }, { t: 'How to map your tools to the ones you have not used', at: 5 },
-    { t: 'Where public fuel market data comes from', at: 6 },
+    { t: 'Where public fuel market data comes from', at: 6 }, { t: 'Which price agency to use for what', at: 7 },
   ],
   build(s) {
     s.floor(10, 10, 'concrete');
@@ -31,6 +31,7 @@ export default {
     s.card('ent', 'ENTERPRISE REPORTING', table(['tool', 'known for'], [['SSRS', 'paginated, scheduled'], ['BusinessObjects', 'SAP reporting layer'], ['ACL', 'audit tests on data'], ['Excel', 'pivot tables, models']], { cols: [12, 100], y0: 34, rowH: 23, W: 292 }), { w: 300, h: 138, from: 3, until: 3 });
     s.card('aut', 'AUTOMATION', table(['tool', 'known for'], [['Alteryx', 'visual data workflows'], ['UiPath', 'robotic process automation'], ['PowerShell, VBScript', 'Windows scripting']], { cols: [12, 120], y0: 34, rowH: 26, W: 292 }), { w: 300, h: 130, from: 4, until: 4 });
     s.card('pub', 'PUBLIC FUEL DATA', table(['source', 'what', 'cost'], [['EIA', 'stocks, runs, sales', 'free'], ['CME', 'futures settlements', 'free'], ['CFTC', 'trader positions', 'free'], ['OPIS, Argus', 'rack, spot prices', 'paid']], { cols: [12, 100, 240], y0: 34, rowH: 22, W: 292 }), { w: 300, h: 140, from: 6, until: 6 });
+    s.card('agc', 'WHO PUBLISHES WHAT', table(['source', 'go here for'], [['OPIS', 'rack prices by terminal'], ['Argus', 'spot fuel, asphalt'], ['Platts', 'crude, spot benchmarks'], ['Enverus', 'wells and production']], { cols: [12, 116], y0: 34, rowH: 23, W: 292 }), { w: 300, h: 138, from: 7, until: 7 });
     s.card('map', 'IF YOU HAVE NOT USED IT', list([['Name the family', 'prep, BI, automation'], ['Name your tool', 'SQL, Python, Power BI'], ['Say the idea', 'same steps, new screen']], { gap: 36 }), { w: 300, h: 140, from: 5, until: 5 });
   },
   steps: [
@@ -51,5 +52,8 @@ export default {
     { short: 'Public data', tag: 'DATA', title: 'Where public fuel market data comes from', focus: ['src', 'pub'], flows: [],
       body: ['EIA publishes free petroleum data: the Weekly Petroleum Status Report (stocks and refinery runs), prime supplier sales by state, and refinery capacity, most of it split by PADD. CME posts daily settlement prices for NYMEX futures such as RBOB gasoline and ULSD. The CFTC’s weekly Commitments of Traders report shows open interest by type of trader. OPIS, Argus and Platts publish rack and spot assessments by subscription.', 'Before you join any of them to company data, note the unit, the date convention (week ending, trade date or settlement date) and whether the figure is revised later. EIA revises its monthly series, so a number pulled today may differ from last quarter’s report.'],
       callout: { k: 'know', t: 'Public data is context for company numbers, not a substitute. It tells you what the market did; your records tell you what your customers did.' } },
+    { short: 'Price agencies', tag: 'DATA', title: 'OPIS, Argus, Platts and Enverus: who to ask for which price', focus: ['src', 'agc'], flows: [],
+      body: ['Most fuel is sold in private deals, so an agency asks buyers and sellers and publishes a price. OPIS is best known for rack prices at US terminals. Argus covers spot fuel and has a weekly asphalt report. Platts, part of S&amp;P Global, is known for crude and spot fuel benchmarks.', 'Enverus is a different kind of source. It is best known for data on wells, leases and producers, so it helps with supply questions more than with a rack price.'],
+      callout: { k: 'key', t: 'A contract names one agency, one location and one time of day. Use exactly that one, because two agencies can publish different prices for the same day.' } },
   ],
 };

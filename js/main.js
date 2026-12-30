@@ -11,6 +11,8 @@ import midstream from './lessons/midstream.js';
 import terminals from './lessons/terminals.js';
 import prices from './lessons/prices.js';
 import forces from './lessons/forces.js';
+import rvos from './lessons/rvos.js';
+import asphalt from './lessons/asphalt.js';
 import o2c from './lessons/o2c.js';
 import breaks from './lessons/breaks.js';
 import kpis from './lessons/kpis.js';
@@ -45,7 +47,7 @@ import signals from './lessons/signals.js';
 const ROLE = [role, tools];                                                // 01 core: the Marketing Operations Data Analyst role and its tools
 const WELL = [origins, finding, drilling, declines, wellmoney, reserves, natgas];  // 02 core: how a barrel is found, produced and paid for before it reaches a refinery
 const BARREL = [crude, quality, conversion, crack, refineries];          // 03 core: what a refinery does and how it earns money
-const MOVING = [midstream, terminals, prices, forces, glossary];  // 04 core: how product reaches customers, how it is priced, and the vocabulary
+const MOVING = [midstream, terminals, prices, forces, rvos, asphalt, glossary];  // 04 core: how product reaches customers, how it is priced, and the vocabulary
 const RISK = [pricerisk, hedging, hedgeprog, currency];  // 05 core: price and currency risk, the contracts that manage it and the program around them
 const MKTOPS = [o2c, breaks, kpis, rootcause, signals];                           // 06 core: the data a marketing-operations analyst owns
 const DESK = [star, dax, sqlmatch, sqladv];                              // 07 core: the analyst's tools

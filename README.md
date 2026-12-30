@@ -6,12 +6,12 @@ It is the sister site of GRID / EXPLAINED and uses the same template: isometric 
 
 The site makes no inside claims. GasExample Company is a stand-in name: its figures, sites and deals come from a real oil company’s public reports up to the third quarter of 2026. Other companies are named as they appear in public sources.
 
-## Menu (38 lessons)
+## Menu (40 lessons)
 
 1. **The role** (2): the data analyst role and its duties; The Analyst Toolbox (ETL, BI, automation)
 2. **Rock to barrel** (7): where oil and gas come from, finding it, drilling, declines, well economics, reserves and company cycles, natural gas
 3. **The barrel** (5): crude, quality, conversion, crack spread and market capture, the three US refineries
-4. **Moving & pricing** (5): midstream, terminals and rack, price chain, price forces, glossary
+4. **Moving & pricing** (7): midstream, terminals and rack, price chain, price forces, RVOs and RINs, asphalt season, glossary
 5. **Risk & hedging** (4): price risk and exposure, contracts and hedging, running a hedge program, currency risk
 6. **Marketing operations data** (5): Order to Cash, Where Records Break, KPIs for Order Data, Why Did the Number Move?, Market Signals in Sales Data
 7. **Analyst desk** (4): Star Schema, Measures/Columns/Refresh, SQL Matching Drills, SQL Beyond Matching
@@ -29,7 +29,7 @@ On a computer the lesson fits one screen. The board can be zoomed (scroll, pinch
 
 ## Report page lessons
 
-The Work lessons and 16 Core lessons show finished report pages on the same zoomable board: the role, all of groups 02 and 05, the crack spread, prices, price forces, the glossary and Market Signals. Each page has a title that states the finding, a chart, drawing, table or flow, and sometimes a short note. Pages built from a query also show the SQL. Pointing at a mark shows its details, and "Show the numbers" opens the result as a table.
+The Work lessons and 18 Core lessons show finished report pages on the same zoomable board: the role, all of groups 02 and 05, the crack spread, prices, price forces, RVOs and RINs, Asphalt Season, the glossary and Market Signals. Each page has a title that states the finding, a chart, drawing, table or flow, and sometimes a short note. Pages built from a query also show the SQL. Pointing at a mark shows its details, and "Show the numbers" opens the result as a table.
 
 The note says when a figure is invented and gives the date of older figures.
 
@@ -39,7 +39,7 @@ The note says when a figure is invented and gives the date of older figures.
 
 ## Two tracks
 
-- **Core** (groups 01 to 07, 32 lessons): general concepts from the well to the invoice, such as crude in and products out, crack spreads, terminals, pricing, hedging, currency, order-to-cash and SQL/DAX drills. They stand on their own.
+- **Core** (groups 01 to 07, 34 lessons): general concepts from the well to the invoice, such as crude in and products out, crack spreads, terminals, pricing, hedging, currency, order-to-cash and SQL/DAX drills. They stand on their own.
 - **Work** (group 08, 6 lessons): case studies built on my own Columbus Diesel Order Monitor. Every one carries a WORK badge. The menu has an All / Core / Work switch, and it opens on Core.
 
 The Work lessons describe an independent portfolio project. It is not affiliated with the City of Columbus, any fuel supplier or any employer. Its numbers are a dated snapshot (Nov 5, 2026). The invoice-lag figures, the tax-rounding check and the threshold test were computed for the lessons from that snapshot and are not published on the Monitor. The "From Columbus Diesel to a Seller's Desk" lesson contains proposals, not facts about any company.

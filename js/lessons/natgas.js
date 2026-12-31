@@ -4,6 +4,8 @@ import { LEGEND, art, columns, flow, gantt, hbars, key, lines, num, panels, pin,
 // Bills, demand curves and invoices are INVENTED. tests/lessons.test.mjs runs every query.
 const half = (w) => (w > 500 ? (w - 28) / 2 : w), c2 = (v) => `$${v.toFixed(2)}`;
 const HH = [4.13, 4.19, 4.12, 3.42, 3.12, 3.02, 3.2, 2.91, 2.97, 3.19, 3.79, 4.26], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], TOP = [...HH].sort((a, b) => b - a);
+// Henry Hub, average of each year from 2000 to 2025, $ per million Btu.
+const YEAR = [4.31, 3.96, 3.38, 5.47, 5.89, 8.69, 6.73, 6.97, 8.86, 3.94, 4.37, 4, 2.75, 3.73, 4.37, 2.62, 2.52, 2.99, 3.15, 2.56, 2.03, 3.89, 6.45, 2.53, 2.19, 3.52].map((p, i) => [2000 + i, p]), mean = (r) => +(r.reduce((a, x) => a + x[1], 0) / r.length).toFixed(2), ERA = [YEAR.filter((r) => r[0] < 2009), YEAR.filter((r) => r[0] > 2008)].map((r) => [`${r[0][0]} to ${r.at(-1)[0]}`, r.length, mean(r)]);
 const HEAT = [100, 92, 72, 44, 24, 15, 13, 13, 17, 34, 62, 90], PWR = [34, 32, 30, 30, 36, 48, 60, 60, 46, 36, 31, 33];
 const USE = [14, 12, 9, 5, 2, 1, 1, 1, 1, 4, 8, 12], BILL = USE.map((u, i) => [i + 1, u, 15 + u * 9, +((15 + u * 9) / u).toFixed(2)]);
 const INVG = [['A-1', 'Mcf', 3, 'USD', 1], ['A-2', 'GJ', 2.85, 'CAD', 1.4], ['A-3', 'MMBtu', 2.95, 'USD', 1], ['A-4', 'Mcf', 3.9, 'CAD', 1.4]], UN = { MMBtu: 1, Mcf: 1.037, GJ: 0.9478 }, NORM = INVG.map(([id, u, p, c, fx]) => [id, u, p, c, +(p / fx / UN[u]).toFixed(2)]);
@@ -21,10 +23,10 @@ const ship = art(230, 'An LNG carrier with four round tanks between a liquefacti
   ${[152, 190, 228, 266].map((x) => `<circle class="steam edge" cx="${x}" cy="130" r="18"/>`).join('')}<path class="edge" d="M118,134H326L310,172H138z" style="fill:var(--bad)"/><rect class="edge" x="292" y="98" width="26" height="36" rx="2" style="fill:var(--card)"/><path class="go" d="M120,200H320M312,193l9,7 -9,7"/>${pin(38, 58, 1)}${pin(209, 92, 2)}${pin(404, 82, 3)}`);
 
 export default {
-  id: 'natgas', group: 'well', title: 'Natural Gas', icon: 'flame', time: 18, level: 'Beginner',
+  id: 'natgas', group: 'well', title: 'Natural Gas', icon: 'flame', time: 19, level: 'Beginner',
   tagline: 'How raw gas becomes a clean fuel, how it reaches a burner, why its price has seasons, and how to compare prices quoted in different units and currencies.',
   stats: [], legend: LEGEND,
-  learn: [{ t: 'What a gas plant removes', at: 0 }, { t: 'The chain from well to city gate', at: 1 }, { t: 'Why gas is hard to move, and what LNG changes', at: 2 }, { t: 'Who burns gas in the United States', at: 3 }, { t: 'Why demand peaks twice a year', at: 4 }, { t: 'Why an average price can mislead', at: 5 }, { t: 'How to convert units before comparing', at: 6 }],
+  learn: [{ t: 'What a gas plant removes', at: 0 }, { t: 'The chain from well to city gate', at: 1 }, { t: 'Why gas is hard to move, and what LNG changes', at: 2 }, { t: 'Who burns gas in the United States', at: 3 }, { t: 'Why demand peaks twice a year', at: 4 }, { t: 'What shale did to the price', at: 4 }, { t: 'Why an average price can mislead', at: 5 }, { t: 'How to convert units before comparing', at: 6 }],
   steps: [
     { short: 'Clean it', tag: 'CONCEPT', views: [
       { name: 'Wet to dry', tone: 'ok', title: 'Raw gas is cleaned twice before it is sold',
@@ -57,6 +59,12 @@ export default {
         page: (w) => sheet('November to March held the five highest prices of 2025', 'Henry Hub spot price, monthly average, $ per million Btu. The year average was $3.52', columns({ w, h: 280, fmt: (v) => `$${v}`, label: 'Henry Hub by month', data: HH.map((v, i) => ({ l: w > 500 ? MON[i] : MON[i][0], v, t: w > 500 ? c2(v) : '', tone: TOP.indexOf(v) < 5 ? '' : 'g', tip: `${MON[i]}: ${c2(v)}, rank ${TOP.indexOf(v) + 1}` })) }), 'Blue marks the five highest months.'),
         data: [{ name: 'hub', cols: ['mth', 'price'], rows: HH.map((v, i) => [i + 1, v]) }],
         main: 'SELECT mth, price,\n  RANK() OVER (ORDER BY price DESC)\n    AS price_rank\nFROM hub\nORDER BY mth;', hl: [2], result: { cols: ['mth', 'price', 'price_rank'], rows: HH.map((v, i) => [i + 1, v, TOP.indexOf(v) + 1]) } },
+      { name: 'Since 2000', tone: 'ok', title: `After shale, the average price of gas fell by ${Math.round(100 - (100 * ERA[1][2]) / ERA[0][2])}%`,
+        body: ['In 2005, the year of hurricanes Katrina and Rita, Henry Hub averaged $8.69 per million Btu. Then horizontal drilling and fracturing opened the shale fields, and there was much more gas to sell.', 'Since 2009 every year but one has averaged less than $4.50. The exception is 2022 at $6.45: storage was low, cold froze some wells, and buyers of LNG wanted more.'],
+        callout: { k: 'key', t: `Choose the years of a comparison with care. The average of all ${YEAR.length} years is ${c2(mean(YEAR))}, which is too low for the first period and too high for the second.` },
+        page: (w) => sheet('Since 2009 only one year has averaged above $5', 'Henry Hub spot price, average of each year, $ per million Btu', key(...ERA.map(([t, , p], i) => [i ? '' : 'g', `${t}, average ${c2(p)}`])) + columns({ w, h: 280, fmt: (v) => `$${v}`, label: 'Henry Hub by year', data: YEAR.map(([y, v]) => ({ l: y % 5 || (w < 500 && y > 2020) ? '' : w > 500 ? y : `’${String(y).slice(2)}`, v, t: (w > 500 ? [2005, 2008, 2022, 2025] : [2005, 2022]).includes(y) ? c2(v) : '', tone: y < 2009 ? 'g' : '', tip: `${y}: ${c2(v)}` })) }), 'Not adjusted for inflation.'),
+        data: [{ name: 'hub', cols: ['yr', 'price'], rows: YEAR }],
+        main: "SELECT CASE WHEN yr < 2009\n    THEN '2000 to 2008'\n    ELSE '2009 to 2025' END AS era,\n  COUNT(*) AS years,\n  ROUND(AVG(price), 2) AS average\nFROM hub\nGROUP BY era\nORDER BY era;", hl: [1, 2, 3, 7], result: { cols: ['era', 'years', 'average'], rows: ERA } },
     ] },
     { short: 'A price puzzle', tag: 'PROBLEM', views: [
       { name: 'Fixed charges', tone: 'warn', title: 'Homes pay their highest price when they use the least',

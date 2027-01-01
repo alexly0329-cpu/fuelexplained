@@ -2,7 +2,7 @@ import { list, table, code } from './cards.js';
 
 // Core. Tool families are described by what they are for, in general terms. Nothing here claims how any employer uses them.
 export default {
-  id: 'tools', group: 'role', title: 'The Analyst Toolbox: ETL, BI and Automation', icon: 'layers', time: 11, level: 'Beginner',
+  id: 'tools', group: 'role', title: 'The Analyst Toolbox: ETL, BI and Automation', icon: 'layers', time: 12, level: 'Beginner',
   tagline: 'What ETL means and what each tool is for, grouped by job, with the Diesel Monitor as the worked example of one pipeline.',
   stats: [
     { id: 'e', label: 'Extract', icon: 'download' }, { id: 't', label: 'Transform', icon: 'filter' },
@@ -14,6 +14,7 @@ export default {
     { t: 'What BI tools are for and how they differ', at: 2 }, { t: 'When paginated and enterprise reports fit', at: 3 },
     { t: 'What automation tools add', at: 4 }, { t: 'How to map your tools to the ones you have not used', at: 5 },
     { t: 'Where public fuel market data comes from', at: 6 }, { t: 'Which price agency to use for what', at: 7 },
+    { t: 'Why weekly and monthly data differ', at: 8 },
   ],
   build(s) {
     s.floor(10, 10, 'concrete');
@@ -32,6 +33,7 @@ export default {
     s.card('aut', 'AUTOMATION', table(['tool', 'known for'], [['Alteryx', 'visual data workflows'], ['UiPath', 'robotic process automation'], ['PowerShell, VBScript', 'Windows scripting']], { cols: [12, 120], y0: 34, rowH: 26, W: 292 }), { w: 300, h: 130, from: 4, until: 4 });
     s.card('pub', 'PUBLIC FUEL DATA', table(['source', 'what', 'cost'], [['EIA', 'stocks, runs, sales', 'free'], ['CME', 'futures settlements', 'free'], ['CFTC', 'trader positions', 'free'], ['OPIS, Argus', 'rack, spot prices', 'paid']], { cols: [12, 100, 240], y0: 34, rowH: 22, W: 292 }), { w: 300, h: 140, from: 6, until: 6 });
     s.card('agc', 'WHO PUBLISHES WHAT', table(['source', 'go here for'], [['OPIS', 'rack prices by terminal'], ['Argus', 'spot fuel, asphalt'], ['Platts', 'crude, spot benchmarks'], ['Enverus', 'wells and production']], { cols: [12, 116], y0: 34, rowH: 23, W: 292 }), { w: 300, h: 138, from: 7, until: 7 });
+    s.card('wkm', 'WEEKLY OR MONTHLY', table(['', 'weekly', 'monthly'], [['asked', 'about 1,200', 'over 3,000'], ['covers', 'about 90%', 'everyone'], ['out after', '5 days', '2 months'], ['good for', 'early signs', 'the record']], { cols: [12, 100, 204], y0: 34, rowH: 23, W: 292 }), { w: 300, h: 138, from: 8, until: 8 });
     s.card('map', 'IF YOU HAVE NOT USED IT', list([['Name the family', 'prep, BI, automation'], ['Name your tool', 'SQL, Python, Power BI'], ['Say the idea', 'same steps, new screen']], { gap: 36 }), { w: 300, h: 140, from: 5, until: 5 });
   },
   steps: [
@@ -55,5 +57,7 @@ export default {
     { short: 'Price agencies', tag: 'DATA', title: 'OPIS, Argus, Platts and Enverus: who to ask for which price', focus: ['src', 'agc'], flows: [],
       body: ['Most fuel is sold in private deals, so an agency asks buyers and sellers and publishes a price. OPIS is best known for rack prices at US terminals. Argus covers spot fuel and has a weekly asphalt report. Platts, part of S&amp;P Global, is known for crude and spot fuel benchmarks.', 'Enverus is a different kind of source. It is best known for data on wells, leases and producers, so it helps with supply questions more than with a rack price.'],
       callout: { k: 'key', t: 'A contract names one agency, one location and one time of day. Use exactly that one, because two agencies can publish different prices for the same day.' } },
+    { short: 'Week or month', tag: 'DATA', title: 'Weekly and monthly fuel data will not match, and both can be right', focus: ['src', 'wkm'], flows: [],
+      body: ['EIA’s weekly fuel report asks about 1,200 of the largest companies and estimates the rest. The monthly report asks all of them, more than 3,000, and comes out about two months later.', 'Expect a gap between them. Use the weekly figure to spot a change and the monthly one for the record, and say on the page which it is.'] },
   ],
 };

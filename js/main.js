@@ -24,6 +24,7 @@ import role from './lessons/role.js';
 import tools from './lessons/tools.js';
 import glossary from './lessons/glossary.js';
 import rootcause from './lessons/rootcause.js';
+import budget from './lessons/budget.js';
 import sqladv from './lessons/sqladv.js';
 import dmlines from './lessons/dmlines.js';
 import dmoverview from './lessons/dmoverview.js';
@@ -50,7 +51,7 @@ const WELL = [origins, finding, drilling, declines, wellmoney, reserves, natgas]
 const BARREL = [crude, quality, conversion, crack, refineries];          // 03 core: what a refinery does and how it earns money
 const MOVING = [midstream, terminals, prices, forces, gasprice, rvos, asphalt, glossary];  // 04 core: how product reaches customers, how it is priced, and the vocabulary
 const RISK = [pricerisk, hedging, hedgeprog, currency];  // 05 core: price and currency risk, the contracts that manage it and the program around them
-const MKTOPS = [o2c, breaks, kpis, rootcause, signals];                           // 06 core: the data a marketing-operations analyst owns
+const MKTOPS = [o2c, breaks, kpis, rootcause, budget, signals];                           // 06 core: the data a marketing-operations analyst owns
 const DESK = [star, dax, sqlmatch, sqladv];                              // 07 core: the analyst's tools
 const WORK = [dmoverview, dmjoin, dmlines, dmflags, dmmonths, dmnext];   // 08 work: case study built on the Columbus Diesel Monitor; every lesson carries track: 'work'
 const LESSONS = [...ROLE, ...WELL, ...BARREL, ...MOVING, ...RISK, ...MKTOPS, ...DESK, ...WORK];

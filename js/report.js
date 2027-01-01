@@ -28,13 +28,14 @@ const rowLabel = (lw, y, t) => {
   const cut = String(t).length * 6.7 > lw - 10 ? [...t].map((c, i) => (c === ' ' ? i : -1)).filter((i) => i > 0).sort((a, b) => Math.abs(a - t.length / 2) - Math.abs(b - t.length / 2))[0] : 0;
   return cut ? text(lw - 10, y - 3, t.slice(0, cut), 'lab', 'end') + text(lw - 10, y + 11, t.slice(cut + 1), 'lab', 'end') : text(lw - 10, y + 4, t, 'lab', 'end');
 };
-// Columns. data: [{ l: label, v, tone, t: cap label (optional), tip }]; ref: { v, t } draws a dashed reference line; span: values the axis must include, so two panels share a scale.
-export function columns({ w, h = 250, data, ref, span = [], label, fmt = compact, unit = '' }) {
-  const B = 24, T = 20, low = Math.min(0, ...span, ...data.map((d) => d.v)), high = Math.max(0, ...span, ...data.map((d) => d.v), ref?.v || 0), all = ticks(Math.max(high, -low)), s = all[1], tk = all.filter((v) => v < high + s * 0.999);
+// Columns. data: [{ l: label, v, tone, t: cap label (optional), tip, goal }]; goal (optional) is a short line across the column, such as a budget, and moves the cap label inside the column. bar: the widest a column may be; ref: { v, t } draws a dashed reference line; span: values the axis must include, so two panels share a scale.
+export function columns({ w, h = 250, data, ref, span = [], label, fmt = compact, unit = '', bar = 24 }) {
+  const B = 24, T = 20, low = Math.min(0, ...span, ...data.map((d) => d.v)), high = Math.max(0, ...span, ...data.map((d) => Math.max(d.v, d.goal ?? 0)), ref?.v || 0), all = ticks(Math.max(high, -low)), s = all[1], tk = all.filter((v) => v < high + s * 0.999);
   for (let v = -s; v > low - s; v -= s) tk.unshift(+v.toFixed(9));
-  const L = room(tk.map(fmt), 44), top = tk.at(-1), bot = tk[0], y = (v) => T + (h - T - B - (low < 0 ? 14 : 0)) * ((top - v) / (top - bot)), band = (w - L) / data.length, bw = Math.min(24, band * 0.66);
+  const L = room(tk.map(fmt), 44), top = tk.at(-1), bot = tk[0], y = (v) => T + (h - T - B - (low < 0 ? 14 : 0)) * ((top - v) / (top - bot)), band = (w - L) / data.length, bw = Math.min(bar, band * 0.66), over = Math.min(5, (band - bw) / 2 - 2);
+  const cap = (d, cx) => { if (d.goal == null) return text(Math.min(cx, w - String(d.t).length * 4.6), d.v < 0 ? y(d.v) + 14 : y(d.v) - 6, d.t, 'val'); const a = y(d.v), g = y(d.goal); return text(cx, (g > a && g < a + 20 ? g : a) + 17, d.t, `in ${d.tone || ''}`); };
   return svg(w, h, label, tk.map((v) => `<line class="${v || !low ? 'grid' : 'base'}" x1="${L}" x2="${w}" y1="${r1(y(v))}" y2="${r1(y(v))}"/>${text(L - 8, y(v) + 4, fmt(v), 'ax', 'end')}`).join('')
-    + data.map((d, i) => { const cx = L + band * (i + 0.5), neg = d.v < 0; return `<g data-tip="${attr(d.tip || `${d.l}: ${num(d.v)}${unit}`)}"><rect class="hit" x="${r1(cx - band / 2)}" y="${T}" width="${r1(band)}" height="${h - T - B}"/>${neg ? `<rect class="m ${d.tone || ''}" x="${r1(cx - bw / 2)}" y="${r1(y(0))}" width="${r1(bw)}" height="${r1(y(d.v) - y(0))}" rx="2"/>` : d.v ? `<path class="m ${d.tone || ''}" d="${up(cx - bw / 2, y(d.v), bw, y(0) - y(d.v))}"/>` : ''}${d.t ? text(Math.min(cx, w - String(d.t).length * 4.6), neg ? y(d.v) + 14 : y(d.v) - 6, d.t, 'val') : ''}${text(cx, h - 6, d.l, 'ax')}</g>`; }).join('')
+    + data.map((d, i) => { const cx = L + band * (i + 0.5), neg = d.v < 0; return `<g data-tip="${attr(d.tip || `${d.l}: ${num(d.v)}${unit}`)}"><rect class="hit" x="${r1(cx - band / 2)}" y="${T}" width="${r1(band)}" height="${h - T - B}"/>${neg ? `<rect class="m ${d.tone || ''}" x="${r1(cx - bw / 2)}" y="${r1(y(0))}" width="${r1(bw)}" height="${r1(y(d.v) - y(0))}" rx="2"/>` : d.v ? `<path class="m ${d.tone || ''}" d="${up(cx - bw / 2, y(d.v), bw, y(0) - y(d.v))}"/>` : ''}${d.goal == null ? '' : `<line class="mid" x1="${r1(cx - bw / 2 - over)}" x2="${r1(cx + bw / 2 + over)}" y1="${r1(y(d.goal))}" y2="${r1(y(d.goal))}"/>`}${d.t ? cap(d, cx) : ''}${text(cx, h - 6, d.l, 'ax')}</g>`; }).join('')
     + (ref ? `<line class="ref" x1="${L}" x2="${w}" y1="${r1(y(ref.v))}" y2="${r1(y(ref.v))}"/>${(ref.side === 'start' ? text(L + 4, y(ref.v) - 6, ref.t, 'note', 'start') : text(w, y(ref.v) - 6, ref.t, 'note', 'end'))}` : ''));
 }
 
@@ -83,11 +84,11 @@ export function dots({ w, h = 270, groups, label, r = 3.6 }) {
     }).join(''));
 }
 
-// Two dates per record joined by a line. rows: [{ l, a, b, t, tone, tip }], a and b are ISO dates; cut marks a boundary.
+// Two dates per record joined by a line. rows: [{ l, a, b, t, tone, tip, open }], a and b are ISO dates; cut marks a boundary. An open row has no second date yet: its line is dashed and has no end dot.
 export function spans({ w, rows, from, to, cut, label, lw = 92, rh = 27 }) {
   const T = 24, h = T + rows.length * rh + 22, x = (s) => lw + (w - lw - 58) * ((day(s) - day(from)) / (day(to) - day(from)));
   return svg(w, h, label, (cut ? `<line class="ref" x1="${r1(x(cut.d))}" x2="${r1(x(cut.d))}" y1="6" y2="${h - 20}"/>${text(x(cut.d) - 6, 15, cut.l, 'note', 'end')}${text(x(cut.d) + 6, 15, cut.r, 'note', 'start')}` : '')
-    + rows.map((r, i) => { const y = T + i * rh + rh / 2; return `<g data-tip="${attr(r.tip)}"><rect class="hit" x="0" y="${y - rh / 2}" width="${w}" height="${rh}"/>${text(lw - 12, y + 4, r.l, 'lab', 'end')}<line class="span ${r.tone || ''}" x1="${r1(x(r.a))}" x2="${r1(x(r.b))}" y1="${y}" y2="${y}"/><circle class="m g" cx="${r1(x(r.a))}" cy="${y}" r="5"/><circle class="m ${r.tone || ''}" cx="${r1(x(r.b))}" cy="${y}" r="5"/>${text(x(r.b) + 11, y + 4, r.t, 'val', 'start')}</g>`; }).join('')
+    + rows.map((r, i) => { const y = T + i * rh + rh / 2; return `<g data-tip="${attr(r.tip)}"><rect class="hit" x="0" y="${y - rh / 2}" width="${w}" height="${rh}"/>${text(lw - 12, y + 4, r.l, 'lab', 'end')}<line class="${r.open ? 'line dash' : 'span'} ${r.tone || ''}" x1="${r1(x(r.a))}" x2="${r1(x(r.b))}" y1="${y}" y2="${y}"/><circle class="m g" cx="${r1(x(r.a))}" cy="${y}" r="5"/>${r.open ? '' : `<circle class="m ${r.tone || ''}" cx="${r1(x(r.b))}" cy="${y}" r="5"/>`}${text(x(r.b) + 11, y + 4, r.t, 'val', 'start')}</g>`; }).join('')
     + [from, to].map((s, i) => text(x(s), h - 4, nice(s), 'ax', i ? 'end' : 'start')).join(''));
 }
 

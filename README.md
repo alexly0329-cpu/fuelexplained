@@ -6,20 +6,20 @@ It is the sister site of GRID / EXPLAINED and uses the same template: isometric 
 
 The site makes no inside claims. GasExample Company is a stand-in name: its figures, sites and deals come from a real oil company’s public reports up to the third quarter of 2026. Other companies are named as they appear in public sources.
 
-## Menu (41 lessons)
+## Menu (42 lessons)
 
 1. **The role** (2): the data analyst role and its duties; The Analyst Toolbox (ETL, BI, automation)
 2. **Rock to barrel** (7): where oil and gas come from, finding it, drilling, declines, well economics, reserves and company cycles, natural gas
 3. **The barrel** (5): crude, quality, conversion, crack spread and market capture, the three US refineries
 4. **Moving & pricing** (8): midstream, terminals and rack, price chain, price forces, how gas is bought and priced, RVOs and RINs, asphalt season, glossary
 5. **Risk & hedging** (4): price risk and exposure, contracts and hedging, running a hedge program, currency risk
-6. **Marketing operations data** (5): Order to Cash, Where Records Break, KPIs for Order Data, Why Did the Number Move?, Market Signals in Sales Data
+6. **Marketing operations data** (6): Order to Cash, Where Records Break, KPIs for Order Data, Why Did the Number Move?, Budget, Forecast and Actual, Market Signals in Sales Data
 7. **Analyst desk** (4): Star Schema, Measures/Columns/Refresh, SQL Matching Drills, SQL Beyond Matching
 8. **Work: Diesel Monitor** (6): the question, three files one chain, PO lines (taxes, blends, add-ons), matched/unmatched/flagged, monthly series, from Columbus diesel to a seller's desk
 
 ## SQL board lessons
 
-The eight data lessons (group 07 and four of the five in group 06) use a SQL board in place of the isometric scene: Order to Cash, Where Records Break, KPIs for Order Data, Why Did the Number Move?, Star Schema, Measures/Columns/Refresh, SQL Matching Drills and SQL Beyond Matching. Each step has one to three views, 118 in total. A view shows the source tables, the join lines, the query result, a small report and the SQL. All rows are invented.
+The eight data lessons (group 07 and four of the six in group 06) use a SQL board in place of the isometric scene: Order to Cash, Where Records Break, KPIs for Order Data, Why Did the Number Move?, Star Schema, Measures/Columns/Refresh, SQL Matching Drills and SQL Beyond Matching. Each step has one to three views, 118 in total. A view shows the source tables, the join lines, the query result, a small report and the SQL. All rows are invented.
 
 On a computer the lesson fits one screen. The board can be zoomed (scroll, pinch, the + and - buttons or keys) and moved (drag); double-click, Fit or F puts it back. Only the right column scrolls. On phones the page scrolls and the tables stack.
 
@@ -29,7 +29,7 @@ On a computer the lesson fits one screen. The board can be zoomed (scroll, pinch
 
 ## Report page lessons
 
-The Work lessons and 20 Core lessons show finished report pages on the same zoomable board: the role, all of groups 02 and 05, the crack spread, prices, price forces, How Gas Is Bought and Priced, RVOs and RINs, Asphalt Season, the glossary and Market Signals. Each page has a title that states the finding, a chart, drawing, table or flow, and sometimes a short note. Pages built from a query also show the SQL. Pointing at a mark shows its details, and "Show the numbers" opens the result as a table.
+The Work lessons and 21 Core lessons show finished report pages on the same zoomable board: the role, all of groups 02 and 05, the crack spread, prices, price forces, How Gas Is Bought and Priced, RVOs and RINs, Asphalt Season, the glossary, Budget, Forecast and Actual, and Market Signals. Each page has a title that states the finding, a chart, drawing, table or flow, and sometimes a short note. Pages built from a query also show the SQL. Pointing at a mark shows its details, and "Show the numbers" opens the result as a table.
 
 The note says when a figure is invented and gives the date of older figures.
 
@@ -39,7 +39,7 @@ The note says when a figure is invented and gives the date of older figures.
 
 ## Two tracks
 
-- **Core** (groups 01 to 07, 35 lessons): general concepts from the well to the invoice, such as crude in and products out, crack spreads, terminals, pricing, hedging, currency, order-to-cash and SQL/DAX drills. They stand on their own.
+- **Core** (groups 01 to 07, 36 lessons): general concepts from the well to the invoice, such as crude in and products out, crack spreads, terminals, pricing, hedging, currency, order-to-cash and SQL/DAX drills. They stand on their own.
 - **Work** (group 08, 6 lessons): case studies built on my own Columbus Diesel Order Monitor. Every one carries a WORK badge. The menu has an All / Core / Work switch, and it opens on Core.
 
 The Work lessons describe an independent portfolio project. It is not affiliated with the City of Columbus, any fuel supplier or any employer. Its numbers are a dated snapshot (Nov 5, 2026). The invoice-lag figures, the tax-rounding check and the threshold test were computed for the lessons from that snapshot and are not published on the Monitor. The "From Columbus Diesel to a Seller's Desk" lesson contains proposals, not facts about any company.
